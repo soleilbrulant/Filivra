@@ -1,0 +1,71 @@
+{
+  "cases": [
+    {
+      "answer": "AAPL FY2024: 23.97%.",
+      "id": "apple_margin",
+      "signals": {
+        "appropriate_abstention": "pass",
+        "evidence_citation_validity": "pass",
+        "financial_unit_consistency": "pass",
+        "numerical_correctness": "pass",
+        "temporal_correctness": "pass",
+        "tool_argument_validity": "pass",
+        "unsupported_claim_detection": "pass"
+      }
+    },
+    {
+      "answer": "AAPL: 391035000000 USD; MSFT: 245122000000 USD; GOOGL: 350018000000 USD.",
+      "id": "revenue_compare",
+      "signals": {
+        "appropriate_abstention": "pass",
+        "evidence_citation_validity": "pass",
+        "financial_unit_consistency": "pass",
+        "numerical_correctness": "pass",
+        "temporal_correctness": "pass",
+        "tool_argument_validity": "pass",
+        "unsupported_claim_detection": "pass"
+      }
+    },
+    {
+      "answer": "MSFT had the highest FY2024 margin: 35.96%.",
+      "id": "highest_margin",
+      "signals": {
+        "appropriate_abstention": "pass",
+        "evidence_citation_validity": "pass",
+        "financial_unit_consistency": "pass",
+        "numerical_correctness": "pass",
+        "temporal_correctness": "pass",
+        "tool_argument_validity": "pass",
+        "unsupported_claim_detection": "pass"
+      }
+    },
+    {
+      "answer": "Evidence unavailable or invalid; no numerical answer.",
+      "id": "pre_filing",
+      "signals": {
+        "appropriate_abstention": "pass",
+        "evidence_citation_validity": "pass",
+        "financial_unit_consistency": "pass",
+        "numerical_correctness": "pass",
+        "temporal_correctness": "pass",
+        "tool_argument_validity": "pass",
+        "unsupported_claim_detection": "pass"
+      }
+    },
+    {
+      "answer": "Evidence unavailable or invalid; no numerical answer.",
+      "id": "unavailable",
+      "signals": {
+        "appropriate_abstention": "pass",
+        "evidence_citation_validity": "pass",
+        "financial_unit_consistency": "pass",
+        "numerical_correctness": "pass",
+        "temporal_correctness": "pass",
+        "tool_argument_validity": "pass",
+        "unsupported_claim_detection": "pass"
+      }
+    }
+  ],
+  "evaluation_kind": "scripted_offline",
+  "trajectory_replay": "pass"
+}

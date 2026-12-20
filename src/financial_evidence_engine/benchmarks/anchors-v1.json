@@ -1,0 +1,164 @@
+{
+  "AAPL-2023": {
+    "accession": "0000320193-23-000106",
+    "amounts": {
+      "net_income": "96995000000",
+      "operating_cash_flow": "110543000000",
+      "previous_revenue": "394328000000",
+      "revenue": "383285000000",
+      "shareholders_equity": "62146000000",
+      "total_assets": "352583000000",
+      "total_liabilities": "290437000000"
+    },
+    "available_from": "2023-11-04T04:00:00+00:00",
+    "cik": "0000320193",
+    "currency": "USD",
+    "end": "2023-09-30",
+    "filed": "2023-11-03",
+    "start": "2022-09-25"
+  },
+  "AAPL-2024": {
+    "accession": "0000320193-24-000123",
+    "amounts": {
+      "net_income": "93736000000",
+      "operating_cash_flow": "118254000000",
+      "previous_revenue": "383285000000",
+      "revenue": "391035000000",
+      "shareholders_equity": "56950000000",
+      "total_assets": "364980000000",
+      "total_liabilities": "308030000000"
+    },
+    "available_from": "2024-11-02T04:00:00+00:00",
+    "cik": "0000320193",
+    "currency": "USD",
+    "end": "2024-09-28",
+    "filed": "2024-11-01",
+    "start": "2023-10-01"
+  },
+  "AAPL-2025": {
+    "accession": "0000320193-25-000079",
+    "amounts": {
+      "net_income": "112010000000",
+      "operating_cash_flow": "111482000000",
+      "previous_revenue": "391035000000",
+      "revenue": "416161000000",
+      "shareholders_equity": "73733000000",
+      "total_assets": "359241000000",
+      "total_liabilities": "285508000000"
+    },
+    "available_from": "2025-11-01T04:00:00+00:00",
+    "cik": "0000320193",
+    "currency": "USD",
+    "end": "2025-09-27",
+    "filed": "2025-10-31",
+    "start": "2024-09-29"
+  },
+  "GOOGL-2023": {
+    "accession": "0001652044-24-000022",
+    "amounts": {
+      "net_income": "73795000000",
+      "operating_cash_flow": "101746000000",
+      "previous_revenue": "282836000000",
+      "revenue": "307394000000",
+      "shareholders_equity": "283379000000",
+      "total_assets": "402392000000",
+      "total_liabilities": "119013000000"
+    },
+    "available_from": "2024-02-01T05:00:00+00:00",
+    "cik": "0001652044",
+    "currency": "USD",
+    "end": "2023-12-31",
+    "filed": "2024-01-31",
+    "start": "2023-01-01"
+  },
+  "GOOGL-2024": {
+    "accession": "0001652044-25-000014",
+    "amounts": {
+      "net_income": "100118000000",
+      "operating_cash_flow": "125299000000",
+      "previous_revenue": "307394000000",
+      "revenue": "350018000000",
+      "shareholders_equity": "325084000000",
+      "total_assets": "450256000000",
+      "total_liabilities": "125172000000"
+    },
+    "available_from": "2025-02-06T05:00:00+00:00",
+    "cik": "0001652044",
+    "currency": "USD",
+    "end": "2024-12-31",
+    "filed": "2025-02-05",
+    "start": "2024-01-01"
+  },
+  "GOOGL-2025": {
+    "accession": "0001652044-26-000018",
+    "amounts": {
+      "net_income": "132170000000",
+      "operating_cash_flow": "164713000000",
+      "previous_revenue": "350018000000",
+      "revenue": "402836000000",
+      "shareholders_equity": "415265000000",
+      "total_assets": "595281000000",
+      "total_liabilities": "180016000000"
+    },
+    "available_from": "2026-02-06T05:00:00+00:00",
+    "cik": "0001652044",
+    "currency": "USD",
+    "end": "2025-12-31",
+    "filed": "2026-02-05",
+    "start": "2025-01-01"
+  },
+  "MSFT-2023": {
+    "accession": "0000950170-23-035122",
+    "amounts": {
+      "net_income": "72361000000",
+      "operating_cash_flow": "87582000000",
+      "previous_revenue": "198270000000",
+      "revenue": "211915000000",
+      "shareholders_equity": "206223000000",
+      "total_assets": "411976000000",
+      "total_liabilities": "205753000000"
+    },
+    "available_from": "2023-07-28T04:00:00+00:00",
+    "cik": "0000789019",
+    "currency": "USD",
+    "end": "2023-06-30",
+    "filed": "2023-07-27",
+    "start": "2022-07-01"
+  },
+  "MSFT-2024": {
+    "accession": "0000950170-24-087843",
+    "amounts": {
+      "net_income": "88136000000",
+      "operating_cash_flow": "118548000000",
+      "previous_revenue": "211915000000",
+      "revenue": "245122000000",
+      "shareholders_equity": "268477000000",
+      "total_assets": "512163000000",
+      "total_liabilities": "243686000000"
+    },
+    "available_from": "2024-07-31T04:00:00+00:00",
+    "cik": "0000789019",
+    "currency": "USD",
+    "end": "2024-06-30",
+    "filed": "2024-07-30",
+    "start": "2023-07-01"
+  },
+  "MSFT-2025": {
+    "accession": "0000950170-25-100235",
+    "amounts": {
+      "net_income": "101832000000",
+      "operating_cash_flow": "136162000000",
+      "previous_revenue": "245122000000",
+      "revenue": "281724000000",
+      "shareholders_equity": "343479000000",
+      "total_assets": "619003000000",
+      "total_liabilities": "275524000000"
+    },
+    "available_from": "2025-07-31T04:00:00+00:00",
+    "cik": "0000789019",
+    "currency": "USD",
+    "end": "2025-06-30",
+    "filed": "2025-07-30",
+    "start": "2024-07-01"
+  }
+}

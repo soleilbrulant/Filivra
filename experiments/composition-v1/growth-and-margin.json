@@ -1,0 +1,52 @@
+{
+  "version": "fee-composition-v1",
+  "tickers": [
+    "AAPL",
+    "MSFT",
+    "GOOGL"
+  ],
+  "currency": "USD",
+  "nodes": [
+    {
+      "id": "growth",
+      "op": "select",
+      "year": 2024,
+      "metric": "revenue_growth"
+    },
+    {
+      "id": "margin",
+      "op": "select",
+      "year": 2024,
+      "metric": "net_profit_margin"
+    },
+    {
+      "id": "fast",
+      "op": "compare",
+      "inputs": [
+        "growth"
+      ],
+      "operator": "ge",
+      "threshold": "10",
+      "unit": "percent"
+    },
+    {
+      "id": "profitable",
+      "op": "compare",
+      "inputs": [
+        "margin"
+      ],
+      "operator": "ge",
+      "threshold": "30",
+      "unit": "percent"
+    },
+    {
+      "id": "eligible",
+      "op": "filter",
+      "inputs": [
+        "fast",
+        "profitable"
+      ]
+    }
+  ],
+  "output": "eligible"
+}

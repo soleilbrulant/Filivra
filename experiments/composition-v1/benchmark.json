@@ -1,0 +1,605 @@
+{
+  "version": "fee-composition-benchmark-v1",
+  "as_of": "2025-06-01T00:00:00Z",
+  "executions": [
+    {
+      "id": "margin-ranking",
+      "request": "profitability-change",
+      "expected": {
+        "unit": "pp",
+        "values": {
+          "GOOGL": "123652354550/26898358273",
+          "MSFT": "9400673980/5194502863",
+          "AAPL": "-8003348260/5995113999"
+        },
+        "order": [
+          "GOOGL",
+          "MSFT",
+          "AAPL"
+        ],
+        "ranks": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "growth-and-margin",
+      "request": "growth-and-margin",
+      "expected": {
+        "unit": "membership",
+        "values": {
+          "AAPL": false,
+          "MSFT": true,
+          "GOOGL": false
+        },
+        "included": [
+          "MSFT"
+        ]
+      }
+    },
+    {
+      "id": "historical-cutoff",
+      "request": "profitability-change",
+      "as_of": "2024-11-02T04:00:00Z",
+      "expected": {
+        "code": "filing_after_cutoff",
+        "covered": [
+          "AAPL",
+          "MSFT"
+        ]
+      }
+    },
+    {
+      "id": "one-second-before",
+      "request": "profitability-change",
+      "as_of": "2025-02-06T04:59:59Z",
+      "expected": {
+        "code": "filing_after_cutoff",
+        "covered": [
+          "AAPL",
+          "MSFT"
+        ]
+      }
+    },
+    {
+      "id": "eligibility-boundary",
+      "request": "profitability-change",
+      "as_of": "2025-02-06T05:00:00Z",
+      "expected": {
+        "unit": "pp",
+        "values": {
+          "GOOGL": "123652354550/26898358273",
+          "MSFT": "9400673980/5194502863",
+          "AAPL": "-8003348260/5995113999"
+        },
+        "order": [
+          "GOOGL",
+          "MSFT",
+          "AAPL"
+        ],
+        "ranks": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "observed-snapshots",
+      "request": "growth-and-margin",
+      "observed_only": true,
+      "expected": {
+        "code": "capture_after_cutoff",
+        "covered": []
+      }
+    },
+    {
+      "id": "relative-margin-growth",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "GOOGL"
+        ],
+        "currency": "USD",
+        "nodes": [
+          { "id": "current", "op": "select", "year": 2024, "metric": "net_profit_margin" },
+          { "id": "other", "op": "select", "year": 2023, "metric": "net_profit_margin" },
+          { "id": "answer", "op": "relative_growth", "inputs": ["current", "other"] }
+        ],
+        "output": "answer"
+      },
+      "expected": {
+        "unit": "percent",
+        "values": {
+          "GOOGL": "49460941820/2582957831"
+        }
+      }
+    },
+    {
+      "id": "income-difference",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "AAPL"
+        ],
+        "currency": "USD",
+        "nodes": [
+          { "id": "current", "op": "select", "year": 2024, "metric": "net_income" },
+          { "id": "other", "op": "select", "year": 2023, "metric": "net_income" },
+          { "id": "answer", "op": "difference", "inputs": ["current", "other"] }
+        ],
+        "output": "answer"
+      },
+      "expected": {
+        "unit": "USD",
+        "values": {
+          "AAPL": "-3259000000"
+        }
+      }
+    },
+    {
+      "id": "absolute-income-difference",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "AAPL"
+        ],
+        "currency": "USD",
+        "nodes": [
+          { "id": "current", "op": "select", "year": 2024, "metric": "net_income" },
+          { "id": "other", "op": "select", "year": 2023, "metric": "net_income" },
+          { "id": "answer", "op": "absolute_difference", "inputs": ["current", "other"] }
+        ],
+        "output": "answer"
+      },
+      "expected": {
+        "unit": "USD",
+        "values": {
+          "AAPL": "3259000000"
+        }
+      }
+    },
+    {
+      "id": "annual-comparison",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "AAPL"
+        ],
+        "currency": "USD",
+        "nodes": [
+          { "id": "current", "op": "select", "year": 2024, "metric": "net_profit_margin" },
+          { "id": "other", "op": "select", "year": 2023, "metric": "net_profit_margin" },
+          { "id": "answer", "op": "compare", "inputs": ["current", "other"], "operator": "lt" }
+        ],
+        "output": "answer"
+      },
+      "expected": {
+        "unit": "boolean",
+        "values": {
+          "AAPL": true
+        }
+      }
+    },
+    {
+      "id": "cash-flow-ratio",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "AAPL"
+        ],
+        "currency": "USD",
+        "nodes": [
+          { "id": "current", "op": "select", "year": 2024, "metric": "operating_cash_flow" },
+          { "id": "other", "op": "select", "year": 2024, "metric": "revenue" },
+          { "id": "answer", "op": "ratio", "inputs": ["current", "other"] }
+        ],
+        "output": "answer"
+      },
+      "expected": {
+        "unit": "x",
+        "values": {
+          "AAPL": "39418/130345"
+        }
+      }
+    },
+    {
+      "id": "liabilities-to-assets",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "MSFT"
+        ],
+        "currency": "USD",
+        "nodes": [
+          { "id": "current", "op": "select", "year": 2024, "metric": "total_liabilities" },
+          { "id": "other", "op": "select", "year": 2024, "metric": "total_assets" },
+          { "id": "answer", "op": "ratio", "inputs": ["current", "other"] }
+        ],
+        "output": "answer"
+      },
+      "expected": {
+        "unit": "x",
+        "values": {
+          "MSFT": "243686/512163"
+        }
+      }
+    },
+    {
+      "id": "direct-amount",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "MSFT"
+        ],
+        "currency": "USD",
+        "nodes": [
+          { "id": "sale", "op": "select", "year": 2024, "metric": "revenue" }
+        ],
+        "output": "sale"
+      },
+      "expected": {
+        "unit": "USD",
+        "values": {
+          "MSFT": "245122000000"
+        }
+      }
+    },
+    {
+      "id": "missing-in-panel",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "AAPL",
+          "NVDA"
+        ],
+        "currency": "USD",
+        "nodes": [
+          { "id": "prior", "op": "select", "year": 2023, "metric": "net_profit_margin" },
+          { "id": "current", "op": "select", "year": 2024, "metric": "net_profit_margin" },
+          { "id": "change", "op": "percentage_points", "inputs": ["current", "prior"] },
+          { "id": "leaders", "op": "rank", "inputs": ["change"], "direction": "desc" }
+        ],
+        "output": "leaders"
+      },
+      "expected": {
+        "code": "missing_evidence",
+        "covered": [
+          "AAPL"
+        ]
+      }
+    },
+    {
+      "id": "partial-filter",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "MSFT",
+          "NVDA"
+        ],
+        "currency": "USD",
+        "nodes": [
+          { "id": "growth", "op": "select", "year": 2024, "metric": "revenue_growth" },
+          { "id": "margin", "op": "select", "year": 2024, "metric": "net_profit_margin" },
+          { "id": "fast", "op": "compare", "inputs": ["growth"], "operator": "ge", "threshold": "10", "unit": "percent" },
+          { "id": "profitable", "op": "compare", "inputs": ["margin"], "operator": "ge", "threshold": "30", "unit": "percent" },
+          { "id": "eligible", "op": "filter", "inputs": ["fast", "profitable"] }
+        ],
+        "output": "eligible"
+      },
+      "expected": {
+        "code": "missing_evidence",
+        "covered": [
+          "MSFT"
+        ]
+      }
+    },
+    {
+      "id": "wrong-reporting-currency",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "AAPL",
+          "MSFT",
+          "GOOGL"
+        ],
+        "currency": "EUR",
+        "nodes": [
+          { "id": "growth", "op": "select", "year": 2024, "metric": "revenue_growth" },
+          { "id": "margin", "op": "select", "year": 2024, "metric": "net_profit_margin" },
+          { "id": "fast", "op": "compare", "inputs": ["growth"], "operator": "ge", "threshold": "10", "unit": "percent" },
+          { "id": "profitable", "op": "compare", "inputs": ["margin"], "operator": "ge", "threshold": "30", "unit": "percent" },
+          { "id": "eligible", "op": "filter", "inputs": ["fast", "profitable"] }
+        ],
+        "output": "eligible"
+      },
+      "expected": {
+        "code": "unit_conflict",
+        "covered": []
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "id": "instant-over-duration",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "MSFT"
+        ],
+        "currency": "USD",
+        "nodes": [
+          { "id": "current", "op": "select", "year": 2024, "metric": "total_assets" },
+          { "id": "other", "op": "select", "year": 2024, "metric": "revenue" },
+          { "id": "answer", "op": "ratio", "inputs": ["current", "other"] }
+        ],
+        "output": "answer"
+      },
+      "error": "incompatible_context"
+    },
+    {
+      "id": "mixed-years",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "AAPL"
+        ],
+        "currency": "USD",
+        "nodes": [
+          { "id": "current", "op": "select", "year": 2024, "metric": "net_income" },
+          { "id": "other", "op": "select", "year": 2023, "metric": "revenue" },
+          { "id": "answer", "op": "ratio", "inputs": ["current", "other"] }
+        ],
+        "output": "answer"
+      },
+      "error": "incompatible_period"
+    },
+    {
+      "id": "generic-percent-subtraction",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "MSFT"
+        ],
+        "currency": "USD",
+        "nodes": [
+          { "id": "current", "op": "select", "year": 2024, "metric": "net_profit_margin" },
+          { "id": "other", "op": "select", "year": 2023, "metric": "net_profit_margin" },
+          { "id": "answer", "op": "difference", "inputs": ["current", "other"] }
+        ],
+        "output": "answer"
+      },
+      "error": "incompatible_unit"
+    },
+    {
+      "id": "unknown-reference",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "AAPL",
+          "MSFT",
+          "GOOGL"
+        ],
+        "currency": "USD",
+        "nodes": [
+          { "id": "prior", "op": "select", "year": 2023, "metric": "net_profit_margin" },
+          { "id": "current", "op": "select", "year": 2024, "metric": "net_profit_margin" },
+          { "id": "change", "op": "percentage_points", "inputs": ["current", "prior"] },
+          { "id": "leaders", "op": "rank", "inputs": ["change"], "direction": "desc" }
+        ],
+        "output": "absent"
+      },
+      "error": "unknown_dependency"
+    },
+    {
+      "id": "cyclic",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "AAPL",
+          "MSFT",
+          "GOOGL"
+        ],
+        "currency": "USD",
+        "nodes": [
+          { "id": "prior", "op": "select", "year": 2023, "metric": "net_profit_margin" },
+          { "id": "current", "op": "select", "year": 2024, "metric": "net_profit_margin" },
+          { "id": "change", "op": "percentage_points", "inputs": ["current", "prior"] },
+          { "id": "leaders", "op": "rank", "inputs": ["leaders"], "direction": "desc" }
+        ],
+        "output": "leaders"
+      },
+      "error": "cycle"
+    },
+    {
+      "id": "excess-nodes",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "AAPL"
+        ],
+        "currency": "USD",
+        "nodes": [
+          { "id": "item0", "op": "select", "year": 2024, "metric": "revenue" },
+          { "id": "item1", "op": "select", "year": 2024, "metric": "revenue" },
+          { "id": "item2", "op": "select", "year": 2024, "metric": "revenue" },
+          { "id": "item3", "op": "select", "year": 2024, "metric": "revenue" },
+          { "id": "item4", "op": "select", "year": 2024, "metric": "revenue" },
+          { "id": "item5", "op": "select", "year": 2024, "metric": "revenue" },
+          { "id": "item6", "op": "select", "year": 2024, "metric": "revenue" },
+          { "id": "item7", "op": "select", "year": 2024, "metric": "revenue" },
+          { "id": "item8", "op": "select", "year": 2024, "metric": "revenue" },
+          { "id": "item9", "op": "select", "year": 2024, "metric": "revenue" },
+          { "id": "item10", "op": "select", "year": 2024, "metric": "revenue" },
+          { "id": "item11", "op": "select", "year": 2024, "metric": "revenue" },
+          { "id": "item12", "op": "select", "year": 2024, "metric": "revenue" },
+          { "id": "item13", "op": "select", "year": 2024, "metric": "revenue" },
+          { "id": "item14", "op": "select", "year": 2024, "metric": "revenue" },
+          { "id": "item15", "op": "select", "year": 2024, "metric": "revenue" },
+          { "id": "item16", "op": "select", "year": 2024, "metric": "revenue" }
+        ],
+        "output": "item16"
+      },
+      "error": "graph_size"
+    },
+    {
+      "id": "rank-with-gaps",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "AAPL",
+          "MSFT",
+          "GOOGL"
+        ],
+        "currency": "USD",
+        "nodes": [
+          { "id": "prior", "op": "select", "year": 2023, "metric": "net_profit_margin" },
+          { "id": "current", "op": "select", "year": 2024, "metric": "net_profit_margin" },
+          { "id": "change", "op": "percentage_points", "inputs": ["current", "prior"] },
+          { "id": "leaders", "op": "rank", "inputs": ["change"], "direction": "desc", "allow_partial": true }
+        ],
+        "output": "leaders"
+      },
+      "error": "invalid_inputs"
+    },
+    {
+      "id": "predicate-unit",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "AAPL",
+          "MSFT",
+          "GOOGL"
+        ],
+        "currency": "USD",
+        "nodes": [
+          { "id": "growth", "op": "select", "year": 2024, "metric": "revenue_growth" },
+          { "id": "margin", "op": "select", "year": 2024, "metric": "net_profit_margin" },
+          { "id": "fast", "op": "compare", "inputs": ["growth"], "operator": "ge", "threshold": "10", "unit": "pp" },
+          { "id": "profitable", "op": "compare", "inputs": ["margin"], "operator": "ge", "threshold": "30", "unit": "percent" },
+          { "id": "eligible", "op": "filter", "inputs": ["fast", "profitable"] }
+        ],
+        "output": "eligible"
+      },
+      "error": "incompatible_unit"
+    },
+    {
+      "id": "arbitrary-expression",
+      "request": {
+        "version": "fee-composition-v1",
+        "tickers": [
+          "MSFT"
+        ],
+        "currency": "USD",
+        "nodes": [
+          {
+            "id": "calc",
+            "op": "expression",
+            "formula": "revenue / expenses"
+          }
+        ],
+        "output": "calc"
+      },
+      "error": "unsupported_operation"
+    }
+  ],
+  "arithmetic": [
+    {
+      "id": "percentage-point-change",
+      "op": "percentage_points",
+      "current": "25",
+      "previous": "20",
+      "expected": "5"
+    },
+    {
+      "id": "relative-percentage-change",
+      "op": "relative_growth",
+      "current": "25",
+      "previous": "20",
+      "expected": "25"
+    },
+    {
+      "id": "zero-base",
+      "op": "relative_growth",
+      "current": "25",
+      "previous": "0",
+      "expected": "invalid_denominator"
+    },
+    {
+      "id": "negative-base",
+      "op": "relative_growth",
+      "current": "25",
+      "previous": "-10",
+      "expected": "invalid_denominator"
+    },
+    {
+      "id": "equal-first",
+      "op": "rank",
+      "values": {
+        "B": "3.25",
+        "C": "0",
+        "A": "3.25"
+      },
+      "expected": [
+        [
+          "A",
+          1
+        ],
+        [
+          "B",
+          1
+        ],
+        [
+          "C",
+          3
+        ]
+      ]
+    }
+  ],
+  "adversarial": [
+    {
+      "id": "resealed-change",
+      "target": "change",
+      "expected": "divergence"
+    },
+    {
+      "id": "resealed-rank-input",
+      "target": "leaders",
+      "expected": "divergence"
+    }
+  ],
+  "questions": [
+    {
+      "id": "explicit-rank",
+      "text": "Rank $AAPL, $MSFT, $GOOGL by net profit margin change in percentage points from FY2023 to FY2024 descending using USD.",
+      "expected": "profitability-change"
+    },
+    {
+      "id": "explicit-filter",
+      "text": "Filter $AAPL, $MSFT, $GOOGL for FY2024 revenue growth at least 10% and net profit margin at least 30% using USD.",
+      "expected": "growth-and-margin"
+    },
+    {
+      "id": "ambiguous-growth",
+      "text": "Rank $AAPL, $MSFT by the change in their margins from FY2023 to FY2024.",
+      "expected": "unsupported_question"
+    },
+    {
+      "id": "missing-predicate-unit",
+      "text": "Filter $AAPL, $GOOGL for FY2024 revenue growth at least 10 and net profit margin at least 30% using USD.",
+      "expected": "unsupported_question"
+    },
+    {
+      "id": "inline-cutoff",
+      "text": "Rank $AAPL, $MSFT, $GOOGL by net profit margin change in percentage points from FY2023 to FY2024 descending using USD. As of 2020-01-01.",
+      "expected": "unsupported_question"
+    },
+    {
+      "id": "implicit-universe",
+      "text": "Rank all companies by net profit margin change in percentage points from FY2023 to FY2024 descending using USD.",
+      "expected": "unsupported_question"
+    }
+  ]
+}

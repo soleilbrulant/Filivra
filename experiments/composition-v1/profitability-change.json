@@ -1,0 +1,40 @@
+{
+  "version": "fee-composition-v1",
+  "tickers": [
+    "AAPL",
+    "MSFT",
+    "GOOGL"
+  ],
+  "currency": "USD",
+  "nodes": [
+    {
+      "id": "prior",
+      "op": "select",
+      "year": 2023,
+      "metric": "net_profit_margin"
+    },
+    {
+      "id": "current",
+      "op": "select",
+      "year": 2024,
+      "metric": "net_profit_margin"
+    },
+    {
+      "id": "change",
+      "op": "percentage_points",
+      "inputs": [
+        "current",
+        "prior"
+      ]
+    },
+    {
+      "id": "leaders",
+      "op": "rank",
+      "inputs": [
+        "change"
+      ],
+      "direction": "desc"
+    }
+  ],
+  "output": "leaders"
+}

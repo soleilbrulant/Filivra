@@ -1,0 +1,167 @@
+{
+  "format": "fee-release-profile-v1",
+  "median": {
+    "missing": {
+      "execute_export": {
+        "cpu_ns": 856704000,
+        "elapsed_ns": 868882583
+      },
+      "reproduce": {
+        "cpu_ns": 1165414000,
+        "elapsed_ns": 1153654541
+      }
+    },
+    "trend": {
+      "execute_export": {
+        "cpu_ns": 865455000,
+        "elapsed_ns": 868571083
+      },
+      "reproduce": {
+        "cpu_ns": 1187256000,
+        "elapsed_ns": 1218688416
+      }
+    }
+  },
+  "process_peak_bytes": 206651392,
+  "results": "0a24bb09ea164e3013ab099a1fcc9b0abfc7594d42f4d44701b923867e998fc7",
+  "runtime": {
+    "duckdb": "1.5.6",
+    "machine": "arm64",
+    "python": "3.12.5",
+    "system": "darwin"
+  },
+  "samples": [
+    {
+      "bytes": 1136555,
+      "execute_export": {
+        "cpu_ns": 874481000,
+        "elapsed_ns": 868571083
+      },
+      "id": "trend",
+      "reproduce": {
+        "cpu_ns": 1418574000,
+        "elapsed_ns": 1711677792
+      },
+      "round": 1
+    },
+    {
+      "bytes": 1136626,
+      "execute_export": {
+        "cpu_ns": 873663000,
+        "elapsed_ns": 893542875
+      },
+      "id": "missing",
+      "reproduce": {
+        "cpu_ns": 1190905000,
+        "elapsed_ns": 1183395875
+      },
+      "round": 1
+    },
+    {
+      "bytes": 1136555,
+      "execute_export": {
+        "cpu_ns": 847956000,
+        "elapsed_ns": 839989042
+      },
+      "id": "trend",
+      "reproduce": {
+        "cpu_ns": 1187256000,
+        "elapsed_ns": 1239460000
+      },
+      "round": 2
+    },
+    {
+      "bytes": 1136626,
+      "execute_export": {
+        "cpu_ns": 874985000,
+        "elapsed_ns": 868882583
+      },
+      "id": "missing",
+      "reproduce": {
+        "cpu_ns": 1165916000,
+        "elapsed_ns": 1151475875
+      },
+      "round": 2
+    },
+    {
+      "bytes": 1136555,
+      "execute_export": {
+        "cpu_ns": 873830000,
+        "elapsed_ns": 875500291
+      },
+      "id": "trend",
+      "reproduce": {
+        "cpu_ns": 1160655000,
+        "elapsed_ns": 1149902125
+      },
+      "round": 3
+    },
+    {
+      "bytes": 1136626,
+      "execute_export": {
+        "cpu_ns": 827515000,
+        "elapsed_ns": 816759667
+      },
+      "id": "missing",
+      "reproduce": {
+        "cpu_ns": 1161117000,
+        "elapsed_ns": 1206004083
+      },
+      "round": 3
+    },
+    {
+      "bytes": 1136555,
+      "execute_export": {
+        "cpu_ns": 859644000,
+        "elapsed_ns": 855009083
+      },
+      "id": "trend",
+      "reproduce": {
+        "cpu_ns": 1182550000,
+        "elapsed_ns": 1177443625
+      },
+      "round": 4
+    },
+    {
+      "bytes": 1136626,
+      "execute_export": {
+        "cpu_ns": 831434000,
+        "elapsed_ns": 820361459
+      },
+      "id": "missing",
+      "reproduce": {
+        "cpu_ns": 1165414000,
+        "elapsed_ns": 1152198792
+      },
+      "round": 4
+    },
+    {
+      "bytes": 1136555,
+      "execute_export": {
+        "cpu_ns": 865455000,
+        "elapsed_ns": 914573709
+      },
+      "id": "trend",
+      "reproduce": {
+        "cpu_ns": 1215068000,
+        "elapsed_ns": 1218688416
+      },
+      "round": 5
+    },
+    {
+      "bytes": 1136626,
+      "execute_export": {
+        "cpu_ns": 856704000,
+        "elapsed_ns": 874678500
+      },
+      "id": "missing",
+      "reproduce": {
+        "cpu_ns": 1159573000,
+        "elapsed_ns": 1153654541
+      },
+      "round": 5
+    }
+  ],
+  "sha256": "8433ac62c4c17a6c46b2a2cf49caf5e37582b30ddde529f9a331af7150707fc6",
+  "warmup_rounds": 1
+}

@@ -1,0 +1,75 @@
+{
+  "actual_calculations": {
+    "net_profit_margin": {
+      "arithmetic": "Decimal; precision=34; ROUND_HALF_EVEN; display=2 decimal places",
+      "display_value": "23.97",
+      "formula": "net_income / revenue * 100",
+      "inputs": [
+        "net_income",
+        "revenue"
+      ],
+      "unit": "percent",
+      "value": "23.97125576994386691728361911337860"
+    },
+    "revenue_growth": {
+      "arithmetic": "Decimal; precision=34; ROUND_HALF_EVEN; display=2 decimal places",
+      "display_value": "2.02",
+      "formula": "(revenue - previous_revenue) / previous_revenue * 100",
+      "inputs": [
+        "revenue",
+        "previous_revenue"
+      ],
+      "unit": "percent",
+      "value": "2.021994077514121345734897008753278"
+    }
+  },
+  "actual_values": {
+    "net_income": "93736000000",
+    "operating_cash_flow": "118254000000",
+    "previous_revenue": "383285000000",
+    "revenue": "391035000000",
+    "shareholders_equity": "56950000000",
+    "total_assets": "364980000000",
+    "total_liabilities": "308030000000"
+  },
+  "checks": {
+    "accession": true,
+    "filing_url": true,
+    "fiscal_end": true,
+    "net_income": true,
+    "net_profit_margin": true,
+    "operating_cash_flow": true,
+    "previous_revenue": true,
+    "rejects_pre_filing_cutoff": true,
+    "revenue": true,
+    "revenue_growth": true,
+    "shareholders_equity": true,
+    "total_assets": true,
+    "total_liabilities": true
+  },
+  "evidence_kind": "synthetic_mock",
+  "note": "Evidence kind is an operator label, not independent source authentication.",
+  "query": {
+    "as_of": "2024-11-02T04:00:00+00:00",
+    "currency": "USD",
+    "fiscal_year": 2024,
+    "metrics": [
+      "revenue",
+      "net_income",
+      "total_assets",
+      "total_liabilities",
+      "shareholders_equity",
+      "operating_cash_flow",
+      "net_profit_margin",
+      "revenue_growth"
+    ],
+    "ticker": "AAPL"
+  },
+  "reference_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+  "selection_policy": "original-10k-us-gaap-v1",
+  "source_hashes": [
+    "ea15c11637505d66cc12cec2c538ee62d4f5eeea301306cf3f9dfa1c6c05ef08",
+    "b0accd7c5da96b198deb20b1465b23141af217cfa9a1bc54b23a68f37b6e5930",
+    "e2930945e7c3d4311c38b654c9941179cf0c3b352cc2bced188c5f1a2349b93a"
+  ]
+}

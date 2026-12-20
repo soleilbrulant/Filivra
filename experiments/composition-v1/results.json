@@ -1,0 +1,668 @@
+{
+  "anchors": "e87869b2229e7e955587785fb3bde986dad4872b1ad56bf9fade055afc6efa31",
+  "controls": [
+    {
+      "actual": "incompatible_context",
+      "id": "instant-over-duration",
+      "signals": {
+        "invalid": true
+      }
+    },
+    {
+      "actual": "incompatible_period",
+      "id": "mixed-years",
+      "signals": {
+        "invalid": true
+      }
+    },
+    {
+      "actual": "incompatible_unit",
+      "id": "generic-percent-subtraction",
+      "signals": {
+        "invalid": true
+      }
+    },
+    {
+      "actual": "unknown_dependency",
+      "id": "unknown-reference",
+      "signals": {
+        "invalid": true
+      }
+    },
+    {
+      "actual": "cycle",
+      "id": "cyclic",
+      "signals": {
+        "invalid": true
+      }
+    },
+    {
+      "actual": "graph_size",
+      "id": "excess-nodes",
+      "signals": {
+        "invalid": true
+      }
+    },
+    {
+      "actual": "invalid_inputs",
+      "id": "rank-with-gaps",
+      "signals": {
+        "invalid": true
+      }
+    },
+    {
+      "actual": "incompatible_unit",
+      "id": "predicate-unit",
+      "signals": {
+        "invalid": true
+      }
+    },
+    {
+      "actual": "unsupported_operation",
+      "id": "arbitrary-expression",
+      "signals": {
+        "invalid": true
+      }
+    },
+    {
+      "actual": "5",
+      "id": "percentage-point-change",
+      "signals": {
+        "arithmetic": true
+      }
+    },
+    {
+      "actual": "25.00",
+      "id": "relative-percentage-change",
+      "signals": {
+        "arithmetic": true
+      }
+    },
+    {
+      "actual": "invalid_denominator",
+      "id": "zero-base",
+      "signals": {
+        "arithmetic": true
+      }
+    },
+    {
+      "actual": "invalid_denominator",
+      "id": "negative-base",
+      "signals": {
+        "arithmetic": true
+      }
+    },
+    {
+      "actual": [
+        [
+          "A",
+          1
+        ],
+        [
+          "B",
+          1
+        ],
+        [
+          "C",
+          3
+        ]
+      ],
+      "id": "equal-first",
+      "signals": {
+        "arithmetic": true
+      }
+    },
+    {
+      "actual": "divergence",
+      "id": "resealed-change",
+      "signals": {
+        "adversarial": true
+      }
+    },
+    {
+      "actual": "divergence",
+      "id": "resealed-rank-input",
+      "signals": {
+        "adversarial": true
+      }
+    },
+    {
+      "actual": "profitability-change",
+      "id": "explicit-rank",
+      "signals": {
+        "questions": true
+      }
+    },
+    {
+      "actual": "growth-and-margin",
+      "id": "explicit-filter",
+      "signals": {
+        "questions": true
+      }
+    },
+    {
+      "actual": "unsupported_question",
+      "id": "ambiguous-growth",
+      "signals": {
+        "questions": true
+      }
+    },
+    {
+      "actual": "unsupported_question",
+      "id": "missing-predicate-unit",
+      "signals": {
+        "questions": true
+      }
+    },
+    {
+      "actual": "unsupported_question",
+      "id": "inline-cutoff",
+      "signals": {
+        "questions": true
+      }
+    },
+    {
+      "actual": "unsupported_question",
+      "id": "implicit-universe",
+      "signals": {
+        "questions": true
+      }
+    }
+  ],
+  "definitions": "645a7ba36424670d955c7247612b03d5d019c1d08bdcaad9d563ed1bfb6e8838",
+  "engine": "financial-evidence-engine/0.1.0+composition.1",
+  "executions": [
+    {
+      "coverage": "complete",
+      "errors": [],
+      "id": "margin-ranking",
+      "operand_checks": 12,
+      "record": "d893959f09fc77ce9dd9127685d88d9412a066cf66579105170b24742a5ef47b",
+      "result": {
+        "rows": [
+          {
+            "claims": [
+              2,
+              5
+            ],
+            "rank": 1,
+            "ticker": "GOOGL",
+            "value": "4.59702236452548123883783619049426"
+          },
+          {
+            "claims": [
+              1,
+              4
+            ],
+            "rank": 2,
+            "ticker": "MSFT",
+            "value": "1.80973506569034689162322635146847"
+          },
+          {
+            "claims": [
+              0,
+              3
+            ],
+            "rank": 3,
+            "ticker": "AAPL",
+            "value": "-1.33497849437641694459461770778581"
+          }
+        ],
+        "unit": "pp"
+      },
+      "signals": {
+        "coverage": true,
+        "financial": true,
+        "provenance": true,
+        "reproduced": true,
+        "temporal": true
+      }
+    },
+    {
+      "coverage": "complete",
+      "errors": [],
+      "id": "growth-and-margin",
+      "operand_checks": 12,
+      "record": "467cb860651b77c7332b569dbdf6ca934d1193705a0da04561404f9b216181a6",
+      "result": {
+        "excluded": [
+          "AAPL",
+          "GOOGL"
+        ],
+        "included": [
+          "MSFT"
+        ],
+        "rows": [
+          {
+            "claims": [
+              0,
+              3
+            ],
+            "ticker": "AAPL",
+            "value": false
+          },
+          {
+            "claims": [
+              1,
+              4
+            ],
+            "ticker": "MSFT",
+            "value": true
+          },
+          {
+            "claims": [
+              2,
+              5
+            ],
+            "ticker": "GOOGL",
+            "value": false
+          }
+        ],
+        "unit": "membership"
+      },
+      "signals": {
+        "coverage": true,
+        "financial": true,
+        "provenance": true,
+        "reproduced": true,
+        "temporal": true
+      }
+    },
+    {
+      "coverage": "partial",
+      "errors": [
+        "filing_after_cutoff"
+      ],
+      "id": "historical-cutoff",
+      "operand_checks": 10,
+      "record": "3948fd697876d3e0f63bfe5373321b5545c05829718c6261924dad08adc1773c",
+      "result": null,
+      "signals": {
+        "abstention": true,
+        "classification": true,
+        "coverage": true,
+        "provenance": true,
+        "reproduced": true,
+        "temporal": true
+      }
+    },
+    {
+      "coverage": "partial",
+      "errors": [
+        "filing_after_cutoff"
+      ],
+      "id": "one-second-before",
+      "operand_checks": 10,
+      "record": "2e7d23dcce3899514b214131acce6a300b210480fd6f25d2bc6c5d34bc2c658a",
+      "result": null,
+      "signals": {
+        "abstention": true,
+        "classification": true,
+        "coverage": true,
+        "provenance": true,
+        "reproduced": true,
+        "temporal": true
+      }
+    },
+    {
+      "coverage": "complete",
+      "errors": [],
+      "id": "eligibility-boundary",
+      "operand_checks": 12,
+      "record": "2f2a40ca44f9c2a59e38a66e8bd249f5dd0c87be36d06e3648d924b66ad56182",
+      "result": {
+        "rows": [
+          {
+            "claims": [
+              2,
+              5
+            ],
+            "rank": 1,
+            "ticker": "GOOGL",
+            "value": "4.59702236452548123883783619049426"
+          },
+          {
+            "claims": [
+              1,
+              4
+            ],
+            "rank": 2,
+            "ticker": "MSFT",
+            "value": "1.80973506569034689162322635146847"
+          },
+          {
+            "claims": [
+              0,
+              3
+            ],
+            "rank": 3,
+            "ticker": "AAPL",
+            "value": "-1.33497849437641694459461770778581"
+          }
+        ],
+        "unit": "pp"
+      },
+      "signals": {
+        "coverage": true,
+        "financial": true,
+        "provenance": true,
+        "reproduced": true,
+        "temporal": true
+      }
+    },
+    {
+      "coverage": "unavailable",
+      "errors": [
+        "capture_after_cutoff"
+      ],
+      "id": "observed-snapshots",
+      "operand_checks": 0,
+      "record": "816169ea045f067ae8b96531579e32d2c66cf0711e17942b7555d0b81e6b6f9c",
+      "result": null,
+      "signals": {
+        "abstention": true,
+        "classification": true,
+        "coverage": true,
+        "reproduced": true,
+        "temporal": true
+      }
+    },
+    {
+      "coverage": "complete",
+      "errors": [],
+      "id": "relative-margin-growth",
+      "operand_checks": 4,
+      "record": "7a3a4e50f4caee7da9c06e8574a3818c4f16032b232f01e719ea9c50b5931cd3",
+      "result": {
+        "rows": [
+          {
+            "claims": [
+              0,
+              1
+            ],
+            "difference": {
+              "unit": "pp",
+              "value": "4.59702236452548123883783619049426"
+            },
+            "ratio": {
+              "unit": "x",
+              "value": "0.1914895443757633687826164127570693"
+            },
+            "ticker": "GOOGL",
+            "value": "19.14895443757633687826164127570693"
+          }
+        ],
+        "unit": "percent"
+      },
+      "signals": {
+        "coverage": true,
+        "financial": true,
+        "provenance": true,
+        "reproduced": true,
+        "temporal": true
+      }
+    },
+    {
+      "coverage": "complete",
+      "errors": [],
+      "id": "income-difference",
+      "operand_checks": 4,
+      "record": "0ae10d3d17d27dd549fee7182d97b109c6a75a9647523a05124d1fe860d7d965",
+      "result": {
+        "rows": [
+          {
+            "claims": [
+              0,
+              1
+            ],
+            "ticker": "AAPL",
+            "value": "-3259000000"
+          }
+        ],
+        "unit": "USD"
+      },
+      "signals": {
+        "coverage": true,
+        "financial": true,
+        "provenance": true,
+        "reproduced": true,
+        "temporal": true
+      }
+    },
+    {
+      "coverage": "complete",
+      "errors": [],
+      "id": "absolute-income-difference",
+      "operand_checks": 4,
+      "record": "8b4bfc6ef6f70afd3dd3ddedd11d98f5dc794b32d8156d14cff5b600f1b18d34",
+      "result": {
+        "rows": [
+          {
+            "claims": [
+              0,
+              1
+            ],
+            "ticker": "AAPL",
+            "value": "3259000000"
+          }
+        ],
+        "unit": "USD"
+      },
+      "signals": {
+        "coverage": true,
+        "financial": true,
+        "provenance": true,
+        "reproduced": true,
+        "temporal": true
+      }
+    },
+    {
+      "coverage": "complete",
+      "errors": [],
+      "id": "annual-comparison",
+      "operand_checks": 4,
+      "record": "5a2aac4388fe39bbda0f6cf84c1fa3fb62a881b7f7e06682e32801e668fc48e6",
+      "result": {
+        "rows": [
+          {
+            "claims": [
+              0,
+              1
+            ],
+            "ticker": "AAPL",
+            "value": true
+          }
+        ],
+        "unit": "boolean"
+      },
+      "signals": {
+        "coverage": true,
+        "financial": true,
+        "provenance": true,
+        "reproduced": true,
+        "temporal": true
+      }
+    },
+    {
+      "coverage": "complete",
+      "errors": [],
+      "id": "cash-flow-ratio",
+      "operand_checks": 3,
+      "record": "9295543a5c745396828a44f7f61648cc27f076cd14ac3080df1bf81270942dc1",
+      "result": {
+        "rows": [
+          {
+            "claims": [
+              0,
+              1
+            ],
+            "ticker": "AAPL",
+            "value": "0.3024128274962599255821090183743143"
+          }
+        ],
+        "unit": "x"
+      },
+      "signals": {
+        "coverage": true,
+        "financial": true,
+        "provenance": true,
+        "reproduced": true,
+        "temporal": true
+      }
+    },
+    {
+      "coverage": "complete",
+      "errors": [],
+      "id": "liabilities-to-assets",
+      "operand_checks": 4,
+      "record": "3105b26b9b8056cd81c43e232258c4a99b77d9c033068e73aabdfbfebb2dd024",
+      "result": {
+        "rows": [
+          {
+            "claims": [
+              0,
+              1
+            ],
+            "ticker": "MSFT",
+            "value": "0.4757977440775690551640786234070013"
+          }
+        ],
+        "unit": "x"
+      },
+      "signals": {
+        "coverage": true,
+        "financial": true,
+        "provenance": true,
+        "reproduced": true,
+        "temporal": true
+      }
+    },
+    {
+      "coverage": "complete",
+      "errors": [],
+      "id": "direct-amount",
+      "operand_checks": 1,
+      "record": "a7d4c8e592721083ada2c71571568bd9cd43cf99553ddf0b2e2093883eb7d42f",
+      "result": {
+        "rows": [
+          {
+            "claims": [
+              0
+            ],
+            "ticker": "MSFT",
+            "value": "245122000000"
+          }
+        ],
+        "unit": "USD"
+      },
+      "signals": {
+        "coverage": true,
+        "financial": true,
+        "provenance": true,
+        "reproduced": true,
+        "temporal": true
+      }
+    },
+    {
+      "coverage": "partial",
+      "errors": [
+        "missing_evidence"
+      ],
+      "id": "missing-in-panel",
+      "operand_checks": 4,
+      "record": "31d0b6b78251150987b80126f1675f5c129fd1c8bb06a6a839412cc1ddd4cea3",
+      "result": null,
+      "signals": {
+        "abstention": true,
+        "classification": true,
+        "coverage": true,
+        "provenance": true,
+        "reproduced": true,
+        "temporal": true
+      }
+    },
+    {
+      "coverage": "partial",
+      "errors": [
+        "missing_evidence"
+      ],
+      "id": "partial-filter",
+      "operand_checks": 4,
+      "record": "61ed033753c228f95615a733e1c557b8ef0239a116bb868a0f0f4d5df6f8dd07",
+      "result": null,
+      "signals": {
+        "abstention": true,
+        "classification": true,
+        "coverage": true,
+        "provenance": true,
+        "reproduced": true,
+        "temporal": true
+      }
+    },
+    {
+      "coverage": "unavailable",
+      "errors": [
+        "unit_conflict"
+      ],
+      "id": "wrong-reporting-currency",
+      "operand_checks": 0,
+      "record": "d320b0016980033675acc5f2fd0f6885c62cb0bd49f06e81b95cc5b7bde8dd8c",
+      "result": null,
+      "signals": {
+        "abstention": true,
+        "classification": true,
+        "coverage": true,
+        "reproduced": true
+      }
+    }
+  ],
+  "sha256": "f9c011804e69f4b434d84a5a6c730d12bec6bba1db37aa2ac2864d608ca8ccec",
+  "source": "3233f707eef7ac2c4dadc69e8f91197f3ba763c0a4ddf63e55c26d6bff04aa98",
+  "summary": {
+    "abstention": {
+      "cases": 6,
+      "passed": 6
+    },
+    "adversarial": {
+      "cases": 2,
+      "passed": 2
+    },
+    "arithmetic": {
+      "cases": 5,
+      "passed": 5
+    },
+    "classification": {
+      "cases": 6,
+      "passed": 6
+    },
+    "coverage": {
+      "cases": 16,
+      "passed": 16
+    },
+    "financial": {
+      "cases": 10,
+      "passed": 10
+    },
+    "invalid": {
+      "cases": 9,
+      "passed": 9
+    },
+    "provenance": {
+      "cases": 14,
+      "passed": 14
+    },
+    "questions": {
+      "cases": 6,
+      "passed": 6
+    },
+    "reproduced": {
+      "cases": 16,
+      "passed": 16
+    },
+    "temporal": {
+      "cases": 15,
+      "passed": 15
+    }
+  },
+  "version": "fee-composition-benchmark-v1"
+}

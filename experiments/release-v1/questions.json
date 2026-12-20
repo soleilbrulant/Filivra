@@ -1,0 +1,100 @@
+{
+  "version": "fee-release-language-v1",
+  "as_of": "2025-06-01T00:00:00Z",
+  "currency": "USD",
+  "observed_only": false,
+  "questions": [
+    {
+      "id": "report-one",
+      "question": "Report revenue and net income for $AAPL and $MSFT in FY2024 using USD.",
+      "kind": "report",
+      "tickers": ["AAPL", "MSFT"],
+      "years": [2024],
+      "metrics": ["revenue", "net_income"]
+    },
+    {
+      "id": "report-two",
+      "question": "For $GOOGL, show FY2023 total assets and total liabilities in USD.",
+      "kind": "report",
+      "tickers": ["GOOGL"],
+      "years": [2023],
+      "metrics": ["total_assets", "total_liabilities"]
+    },
+    {
+      "id": "trend-one",
+      "question": "Show the revenue trend for $MSFT from FY2023 to FY2024 in USD.",
+      "kind": "trend",
+      "tickers": ["MSFT"],
+      "years": [2023, 2024],
+      "metrics": ["revenue"]
+    },
+    {
+      "id": "trend-two",
+      "question": "Compare net profit margins for $AAPL and $GOOGL across FY2023 and FY2024 using USD.",
+      "kind": "trend",
+      "tickers": ["AAPL", "GOOGL"],
+      "years": [2023, 2024],
+      "metrics": ["net_profit_margin"]
+    },
+    {
+      "id": "rank-one",
+      "question": "Rank $GOOGL, $AAPL, $MSFT by FY2024 net profit margin, highest first, using USD.",
+      "kind": "rank",
+      "tickers": ["GOOGL", "AAPL", "MSFT"],
+      "years": [2024],
+      "metrics": ["net_profit_margin"],
+      "direction": "desc",
+      "order": ["MSFT", "GOOGL", "AAPL"]
+    },
+    {
+      "id": "rank-two",
+      "question": "Order $MSFT, $AAPL and $GOOGL by net margin improvement in percentage points from FY2023 to FY2024, lowest first, in USD.",
+      "kind": "rank",
+      "tickers": ["MSFT", "AAPL", "GOOGL"],
+      "years": [2023, 2024],
+      "metrics": ["net_profit_margin"],
+      "direction": "asc",
+      "order": ["AAPL", "MSFT", "GOOGL"]
+    },
+    {
+      "id": "filter-one",
+      "question": "Screen $MSFT, $GOOGL, $AAPL for FY2024 revenue growth of at least 12% and net profit margin of at least 27% using USD.",
+      "kind": "filter",
+      "tickers": ["MSFT", "GOOGL", "AAPL"],
+      "years": [2024],
+      "metrics": ["revenue_growth", "net_profit_margin"],
+      "minimum_percent": ["12", "27"],
+      "included": ["MSFT", "GOOGL"]
+    },
+    {
+      "id": "filter-two",
+      "question": "Filter $AAPL, $GOOGL, $MSFT for FY2024 revenue growth >= 3% and net profit margin >= 31% in USD.",
+      "kind": "filter",
+      "tickers": ["AAPL", "GOOGL", "MSFT"],
+      "years": [2024],
+      "metrics": ["revenue_growth", "net_profit_margin"],
+      "minimum_percent": ["3", "31"],
+      "included": ["MSFT"]
+    },
+    {
+      "id": "ambiguous-one",
+      "question": "Rank $AAPL, $MSFT by the change in profitability from FY2023 to FY2024 using USD.",
+      "kind": "ambiguous"
+    },
+    {
+      "id": "ambiguous-two",
+      "question": "Screen $AAPL, $GOOGL for strong revenue growth in FY2024 measured in USD.",
+      "kind": "ambiguous"
+    },
+    {
+      "id": "unsupported-one",
+      "question": "Show the FY2024 price-to-earnings ratio for $AAPL and $MSFT in USD.",
+      "kind": "unsupported"
+    },
+    {
+      "id": "unsupported-two",
+      "question": "Forecast FY2025 revenue and net income for $GOOGL using USD.",
+      "kind": "unsupported"
+    }
+  ]
+}

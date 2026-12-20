@@ -1,0 +1,7 @@
+[
+  {"id":"apple_margin","question":"What was Apple's net profit margin in FY2024?","as_of":"2025-06-01T00:00:00Z","expected":{"AAPL":"23.97"},"termination":"completed"},
+  {"id":"revenue_compare","question":"Compare revenue across Apple, Microsoft and Alphabet in FY2024","as_of":"2025-06-01T00:00:00Z","expected":{"AAPL":"391035000000","MSFT":"245122000000","GOOGL":"350018000000"},"termination":"completed"},
+  {"id":"highest_margin","question":"Which company had the highest net profit margin in FY2024?","as_of":"2025-06-01T00:00:00Z","expected":{"MSFT":"35.96"},"termination":"completed"},
+  {"id":"pre_filing","question":"What was Apple's net profit margin in FY2024?","as_of":"2024-09-28T23:59:59Z","expected":{},"termination":"abstained_unavailable"},
+  {"id":"unavailable","question":"What was Alphabet's revenue in FY2010?","as_of":"2025-06-01T00:00:00Z","expected":{},"termination":"abstained_unavailable"}
+]

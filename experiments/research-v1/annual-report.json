@@ -1,0 +1,117 @@
+{
+  "version": "fee-composition-v2",
+  "coverage_policy": "complete",
+  "tickers": [
+    "AAPL",
+    "MSFT",
+    "GOOGL"
+  ],
+  "currency": "USD",
+  "nodes": [
+    {
+      "id": "m1_2023",
+      "op": "select",
+      "metric": "revenue",
+      "year": 2023
+    },
+    {
+      "id": "m1_2024",
+      "op": "select",
+      "metric": "revenue",
+      "year": 2024
+    },
+    {
+      "id": "m2_2023",
+      "op": "select",
+      "metric": "net_income",
+      "year": 2023
+    },
+    {
+      "id": "m2_2024",
+      "op": "select",
+      "metric": "net_income",
+      "year": 2024
+    },
+    {
+      "id": "m3_2023",
+      "op": "select",
+      "metric": "net_profit_margin",
+      "year": 2023
+    },
+    {
+      "id": "m3_2024",
+      "op": "select",
+      "metric": "net_profit_margin",
+      "year": 2024
+    },
+    {
+      "id": "m4_2023",
+      "op": "select",
+      "metric": "operating_cash_flow",
+      "year": 2023
+    },
+    {
+      "id": "m4_2024",
+      "op": "select",
+      "metric": "operating_cash_flow",
+      "year": 2024
+    },
+    {
+      "id": "m5_2023",
+      "op": "select",
+      "metric": "total_assets",
+      "year": 2023
+    },
+    {
+      "id": "m5_2024",
+      "op": "select",
+      "metric": "total_assets",
+      "year": 2024
+    },
+    {
+      "id": "m6_2023",
+      "op": "select",
+      "metric": "total_liabilities",
+      "year": 2023
+    },
+    {
+      "id": "m6_2024",
+      "op": "select",
+      "metric": "total_liabilities",
+      "year": 2024
+    },
+    {
+      "id": "m7_2023",
+      "op": "select",
+      "metric": "shareholders_equity",
+      "year": 2023
+    },
+    {
+      "id": "m7_2024",
+      "op": "select",
+      "metric": "shareholders_equity",
+      "year": 2024
+    },
+    {
+      "id": "report",
+      "op": "report",
+      "inputs": [
+        "m1_2023",
+        "m1_2024",
+        "m2_2023",
+        "m2_2024",
+        "m3_2023",
+        "m3_2024",
+        "m4_2023",
+        "m4_2024",
+        "m5_2023",
+        "m5_2024",
+        "m6_2023",
+        "m6_2024",
+        "m7_2023",
+        "m7_2024"
+      ]
+    }
+  ],
+  "output": "report"
+}

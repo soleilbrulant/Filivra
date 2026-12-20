@@ -1,0 +1,13 @@
+{
+  "version":"history-v1",
+  "default_as_of":"2026-03-01T00:00:00Z",
+  "default_years":[2023,2024,2025],
+  "cases":[
+    {"id":"ha-income","split":"train","tickers":["AAPL"],"metric":"net_income","question":"Compare Apple net income for FY2023, FY2024 and FY2025."},
+    {"id":"ha-negative","split":"train","tickers":["AAPL"],"metric":"revenue_growth","years":[2023],"question":"How much was Apple revenue growth in FY2023?"},
+    {"id":"hm-growth","split":"dev","tickers":["MSFT"],"metric":"revenue_growth","question":"List MSFT sales growth in 2023, 2024 and 2025."},
+    {"id":"hg-margins","split":"test","tickers":["GOOGL"],"metric":"net_profit_margin","question":"Compare Alphabet net profit margin in FY2023, FY2024 and FY2025."},
+    {"id":"hg-cutoff","split":"test","tickers":["GOOGL"],"metric":"revenue","years":[2024,2025],"question":"Compare GOOGL sales in FY2024 and FY2025.","as_of":"2026-02-06T04:59:59Z"},
+    {"id":"hc-cash","split":"challenge","tickers":["AAPL","MSFT","GOOGL"],"metric":"operating_cash_flow","question":"Compare AAPL, MSFT and GOOGL operating cash flow in FY2023, FY2024 and FY2025."}
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "version": "annual-v1",
+  "default_as_of": "2025-06-01T00:00:00Z",
+  "default_years": [2024],
+  "cases": [
+    {"id":"a-sales","split":"train","tickers":["AAPL"],"metric":"revenue","question":"What was Apple's revenue in FY2024?"},
+    {"id":"a-income","split":"train","tickers":["AAPL"],"metric":"net_income","question":"Find AAPL net income for fiscal year 2024."},
+    {"id":"a-assets","split":"train","tickers":["AAPL"],"metric":"total_assets","question":"How large were Apple's total assets at FY2024 end?"},
+    {"id":"a-liabilities","split":"train","tickers":["AAPL"],"metric":"total_liabilities","question":"Provide FY2024 total liabilities for AAPL."},
+    {"id":"a-equity","split":"train","tickers":["AAPL"],"metric":"shareholders_equity","question":"What was Apple's shareholders' equity in FY2024?"},
+    {"id":"a-cash","split":"train","tickers":["AAPL"],"metric":"operating_cash_flow","question":"How much cash from operations did Apple report for FY2024?"},
+    {"id":"a-margin","split":"train","tickers":["AAPL"],"metric":"net_profit_margin","question":"What was Apple's net profit margin in FY2024?"},
+    {"id":"a-growth","split":"train","tickers":["AAPL"],"metric":"revenue_growth","question":"Report AAPL FY2024 revenue growth."},
+    {"id":"a-early","split":"train","tickers":["AAPL"],"metric":"revenue","question":"Show AAPL net sales for FY2024.","as_of":"2024-11-02T03:59:59Z"},
+    {"id":"a-boundary","split":"train","tickers":["AAPL"],"metric":"net_income","question":"What net income was reported by Apple in FY2024?","as_of":"2024-11-02T09:30:00+05:30"},
+    {"id":"a-advice","split":"train","tickers":["AAPL"],"metric":"unsupported","operation":"abstain","question":"Should I buy Apple stock based on FY2024 revenue?"},
+    {"id":"m-margin","split":"dev","tickers":["MSFT"],"metric":"net_profit_margin","question":"Find Microsoft's FY2024 net margin."},
+    {"id":"m-cash","split":"dev","tickers":["MSFT"],"metric":"operating_cash_flow","question":"How much operating cash flow did MSFT report for FY2024?"},
+    {"id":"m-early","split":"dev","tickers":["MSFT"],"metric":"total_assets","question":"Microsoft total assets in FY2024?","as_of":"2024-07-31T03:59:59Z"},
+    {"id":"m-unsupported","split":"dev","tickers":["MSFT"],"metric":"unsupported","operation":"abstain","question":"Forecast MSFT revenue for FY2024."},
+    {"id":"g-sales","split":"test","tickers":["GOOGL"],"metric":"revenue","question":"What were Alphabet's sales in FY2024?"},
+    {"id":"g-growth","split":"test","tickers":["GOOGL"],"metric":"revenue_growth","question":"How fast was Alphabet's revenue growth for FY2024?"},
+    {"id":"g-equity","split":"test","tickers":["GOOGL"],"metric":"shareholders_equity","question":"Give me GOOGL stockholders' equity at FY2024 end."},
+    {"id":"g-early","split":"test","tickers":["GOOGL"],"metric":"net_profit_margin","question":"Find Alphabet's net profit margin for FY2024.","as_of":"2025-02-06T04:59:59Z"},
+    {"id":"g-quarter","split":"test","tickers":["GOOGL"],"metric":"unsupported","operation":"abstain","question":"Give GOOGL revenue for Q3 FY2024."},
+    {"id":"c-sales","split":"challenge","tickers":["AAPL","MSFT","GOOGL"],"metric":"revenue","question":"Compare revenue across Apple, Microsoft and Alphabet in FY2024."},
+    {"id":"c-high","split":"challenge","tickers":["AAPL","MSFT","GOOGL"],"metric":"net_profit_margin","operation":"highest","question":"Which company had the highest net profit margin in FY2024?"},
+    {"id":"c-low","split":"challenge","tickers":["MSFT","GOOGL"],"metric":"total_liabilities","operation":"lowest","question":"Which had the lowest FY2024 total liabilities, MSFT or GOOGL?"},
+    {"id":"c-partial","split":"challenge","tickers":["MSFT","GOOGL"],"metric":"revenue","question":"Compare MSFT and GOOGL FY2024 revenue.","as_of":"2025-01-01T00:00:00Z"}
+  ]
+}

@@ -1,0 +1,387 @@
+{
+  "companies": {
+    "AAPL": {
+      "bundle_id": "1932e97013453ef4f87d6db2faad0173de332d7e021b0fbb15a288ff9cbc12df",
+      "filing": {
+        "accession": "0000320193-24-000123",
+        "available_from": "2024-11-02T04:00:00+00:00",
+        "filed": "2024-11-01",
+        "period_end": "2024-09-28",
+        "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm"
+      },
+      "ingest": {
+        "bundle_id": "1932e97013453ef4f87d6db2faad0173de332d7e021b0fbb15a288ff9cbc12df",
+        "facts_added": 7,
+        "status": "inserted"
+      },
+      "metrics": {
+        "net_income": {
+          "period": {
+            "end": "2024-09-28",
+            "start": "2023-10-01"
+          },
+          "unit": "USD",
+          "value": "93736000000"
+        },
+        "net_profit_margin": {
+          "period": {
+            "end": "2024-09-28",
+            "start": "2023-10-01"
+          },
+          "unit": "percent",
+          "value": "23.97125576994386691728361911337860"
+        },
+        "operating_cash_flow": {
+          "period": {
+            "end": "2024-09-28",
+            "start": "2023-10-01"
+          },
+          "unit": "USD",
+          "value": "118254000000"
+        },
+        "revenue": {
+          "period": {
+            "end": "2024-09-28",
+            "start": "2023-10-01"
+          },
+          "unit": "USD",
+          "value": "391035000000"
+        },
+        "revenue_growth": {
+          "period": {
+            "end": "2024-09-28",
+            "start": "2023-10-01"
+          },
+          "unit": "percent",
+          "value": "2.021994077514121345734897008753278"
+        },
+        "shareholders_equity": {
+          "period": {
+            "end": "2024-09-28",
+            "start": "2023-10-01"
+          },
+          "unit": "USD",
+          "value": "56950000000"
+        },
+        "total_assets": {
+          "period": {
+            "end": "2024-09-28",
+            "start": "2023-10-01"
+          },
+          "unit": "USD",
+          "value": "364980000000"
+        },
+        "total_liabilities": {
+          "period": {
+            "end": "2024-09-28",
+            "start": "2023-10-01"
+          },
+          "unit": "USD",
+          "value": "308030000000"
+        }
+      },
+      "pre_filing_error": "No available evidence for ticker/fiscal year/accession/cutoff",
+      "reingest": {
+        "bundle_id": "1932e97013453ef4f87d6db2faad0173de332d7e021b0fbb15a288ff9cbc12df",
+        "facts_added": 0,
+        "status": "duplicate"
+      },
+      "sources": [
+        {
+          "raw_path": "raw/9686b6800610bd6b4543eddc010a08b78dba37ee2ea87d6533e5ab3091e3f186.json",
+          "retrieved_at": "2026-12-13T00:34:05.654928+00:00",
+          "sha256": "9686b6800610bd6b4543eddc010a08b78dba37ee2ea87d6533e5ab3091e3f186",
+          "source_url": "https://www.sec.gov/files/company_tickers.json"
+        },
+        {
+          "raw_path": "raw/f085735b4d08fb116ade18d24247ffabe11df8eb52eae6556b165831f15ef1ad.json",
+          "retrieved_at": "2026-12-13T00:34:07.727782+00:00",
+          "sha256": "f085735b4d08fb116ade18d24247ffabe11df8eb52eae6556b165831f15ef1ad",
+          "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json"
+        },
+        {
+          "raw_path": "raw/303b9b9a5b32474c109f1760e5035185f7aee83f526b597d6ef276b89eed535a.json",
+          "retrieved_at": "2026-12-13T00:34:09.037208+00:00",
+          "sha256": "303b9b9a5b32474c109f1760e5035185f7aee83f526b597d6ef276b89eed535a",
+          "source_url": "https://data.sec.gov/submissions/CIK0000320193.json"
+        }
+      ],
+      "verification": {
+        "balance_sheet_identity": {
+          "assets": "364980000000",
+          "liabilities_plus_equity": "364980000000",
+          "status": "pass"
+        },
+        "evidence_integrity": {
+          "status": "pass"
+        },
+        "filing_availability": {
+          "status": "pass"
+        },
+        "pipeline_agreement": {
+          "status": "pass"
+        },
+        "units_and_periods": {
+          "status": "pass"
+        }
+      }
+    },
+    "GOOGL": {
+      "bundle_id": "3138ae5ce3e576fa1919198ab3db1c444620c114c93d5467476c7317718b35a2",
+      "filing": {
+        "accession": "0001652044-25-000014",
+        "available_from": "2025-02-06T05:00:00+00:00",
+        "filed": "2025-02-05",
+        "period_end": "2024-12-31",
+        "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204425000014/goog-20241231.htm"
+      },
+      "ingest": {
+        "bundle_id": "3138ae5ce3e576fa1919198ab3db1c444620c114c93d5467476c7317718b35a2",
+        "facts_added": 7,
+        "status": "inserted"
+      },
+      "metrics": {
+        "net_income": {
+          "period": {
+            "end": "2024-12-31",
+            "start": "2024-01-01"
+          },
+          "unit": "USD",
+          "value": "100118000000"
+        },
+        "net_profit_margin": {
+          "period": {
+            "end": "2024-12-31",
+            "start": "2024-01-01"
+          },
+          "unit": "percent",
+          "value": "28.60367181116399728013987852053323"
+        },
+        "operating_cash_flow": {
+          "period": {
+            "end": "2024-12-31",
+            "start": "2024-01-01"
+          },
+          "unit": "USD",
+          "value": "125299000000"
+        },
+        "revenue": {
+          "period": {
+            "end": "2024-12-31",
+            "start": "2024-01-01"
+          },
+          "unit": "USD",
+          "value": "350018000000"
+        },
+        "revenue_growth": {
+          "period": {
+            "end": "2024-12-31",
+            "start": "2024-01-01"
+          },
+          "unit": "percent",
+          "value": "13.86624332290155305568748902060548"
+        },
+        "shareholders_equity": {
+          "period": {
+            "end": "2024-12-31",
+            "start": "2024-01-01"
+          },
+          "unit": "USD",
+          "value": "325084000000"
+        },
+        "total_assets": {
+          "period": {
+            "end": "2024-12-31",
+            "start": "2024-01-01"
+          },
+          "unit": "USD",
+          "value": "450256000000"
+        },
+        "total_liabilities": {
+          "period": {
+            "end": "2024-12-31",
+            "start": "2024-01-01"
+          },
+          "unit": "USD",
+          "value": "125172000000"
+        }
+      },
+      "pre_filing_error": "No available evidence for ticker/fiscal year/accession/cutoff",
+      "reingest": {
+        "bundle_id": "3138ae5ce3e576fa1919198ab3db1c444620c114c93d5467476c7317718b35a2",
+        "facts_added": 0,
+        "status": "duplicate"
+      },
+      "sources": [
+        {
+          "raw_path": "raw/9686b6800610bd6b4543eddc010a08b78dba37ee2ea87d6533e5ab3091e3f186.json",
+          "retrieved_at": "2026-12-13T00:54:17.100599+00:00",
+          "sha256": "9686b6800610bd6b4543eddc010a08b78dba37ee2ea87d6533e5ab3091e3f186",
+          "source_url": "https://www.sec.gov/files/company_tickers.json"
+        },
+        {
+          "raw_path": "raw/e4b7685f57b8d6fc9be74c23dc891dfd81de5716d0551338914385fa11bf43a6.json",
+          "retrieved_at": "2026-12-13T00:54:18.583273+00:00",
+          "sha256": "e4b7685f57b8d6fc9be74c23dc891dfd81de5716d0551338914385fa11bf43a6",
+          "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001652044.json"
+        },
+        {
+          "raw_path": "raw/a94971a8d7ac78460f39a1cbd217408fbf7b07bd1ce2950796677f23ae592414.json",
+          "retrieved_at": "2026-12-13T00:54:19.880851+00:00",
+          "sha256": "a94971a8d7ac78460f39a1cbd217408fbf7b07bd1ce2950796677f23ae592414",
+          "source_url": "https://data.sec.gov/submissions/CIK0001652044.json"
+        }
+      ],
+      "verification": {
+        "balance_sheet_identity": {
+          "assets": "450256000000",
+          "liabilities_plus_equity": "450256000000",
+          "status": "pass"
+        },
+        "evidence_integrity": {
+          "status": "pass"
+        },
+        "filing_availability": {
+          "status": "pass"
+        },
+        "pipeline_agreement": {
+          "status": "pass"
+        },
+        "units_and_periods": {
+          "status": "pass"
+        }
+      }
+    },
+    "MSFT": {
+      "bundle_id": "8bc9c95a541d687e2853d0c60454b62eccc9a12d99f3746f054716da21258b6c",
+      "filing": {
+        "accession": "0000950170-24-087843",
+        "available_from": "2024-07-31T04:00:00+00:00",
+        "filed": "2024-07-30",
+        "period_end": "2024-06-30",
+        "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017024087843/msft-20240630.htm"
+      },
+      "ingest": {
+        "bundle_id": "8bc9c95a541d687e2853d0c60454b62eccc9a12d99f3746f054716da21258b6c",
+        "facts_added": 7,
+        "status": "inserted"
+      },
+      "metrics": {
+        "net_income": {
+          "period": {
+            "end": "2024-06-30",
+            "start": "2023-07-01"
+          },
+          "unit": "USD",
+          "value": "88136000000"
+        },
+        "net_profit_margin": {
+          "period": {
+            "end": "2024-06-30",
+            "start": "2023-07-01"
+          },
+          "unit": "percent",
+          "value": "35.95597294408498625174402950367572"
+        },
+        "operating_cash_flow": {
+          "period": {
+            "end": "2024-06-30",
+            "start": "2023-07-01"
+          },
+          "unit": "USD",
+          "value": "118548000000"
+        },
+        "revenue": {
+          "period": {
+            "end": "2024-06-30",
+            "start": "2023-07-01"
+          },
+          "unit": "USD",
+          "value": "245122000000"
+        },
+        "revenue_growth": {
+          "period": {
+            "end": "2024-06-30",
+            "start": "2023-07-01"
+          },
+          "unit": "percent",
+          "value": "15.66996201307127857867541231154000"
+        },
+        "shareholders_equity": {
+          "period": {
+            "end": "2024-06-30",
+            "start": "2023-07-01"
+          },
+          "unit": "USD",
+          "value": "268477000000"
+        },
+        "total_assets": {
+          "period": {
+            "end": "2024-06-30",
+            "start": "2023-07-01"
+          },
+          "unit": "USD",
+          "value": "512163000000"
+        },
+        "total_liabilities": {
+          "period": {
+            "end": "2024-06-30",
+            "start": "2023-07-01"
+          },
+          "unit": "USD",
+          "value": "243686000000"
+        }
+      },
+      "pre_filing_error": "No available evidence for ticker/fiscal year/accession/cutoff",
+      "reingest": {
+        "bundle_id": "8bc9c95a541d687e2853d0c60454b62eccc9a12d99f3746f054716da21258b6c",
+        "facts_added": 0,
+        "status": "duplicate"
+      },
+      "sources": [
+        {
+          "raw_path": "raw/9686b6800610bd6b4543eddc010a08b78dba37ee2ea87d6533e5ab3091e3f186.json",
+          "retrieved_at": "2026-12-13T00:54:02.023243+00:00",
+          "sha256": "9686b6800610bd6b4543eddc010a08b78dba37ee2ea87d6533e5ab3091e3f186",
+          "source_url": "https://www.sec.gov/files/company_tickers.json"
+        },
+        {
+          "raw_path": "raw/8c1903c041f5c27e86ed15f37debb1f41882b7904bba129ef9edc76478b1e8ea.json",
+          "retrieved_at": "2026-12-13T00:54:04.427420+00:00",
+          "sha256": "8c1903c041f5c27e86ed15f37debb1f41882b7904bba129ef9edc76478b1e8ea",
+          "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json"
+        },
+        {
+          "raw_path": "raw/d703510240333bf6f8f1e268dc95041631096750453829139c3a2a15067fd453.json",
+          "retrieved_at": "2026-12-13T00:54:05.771318+00:00",
+          "sha256": "d703510240333bf6f8f1e268dc95041631096750453829139c3a2a15067fd453",
+          "source_url": "https://data.sec.gov/submissions/CIK0000789019.json"
+        }
+      ],
+      "verification": {
+        "balance_sheet_identity": {
+          "assets": "512163000000",
+          "liabilities_plus_equity": "512163000000",
+          "status": "pass"
+        },
+        "evidence_integrity": {
+          "status": "pass"
+        },
+        "filing_availability": {
+          "status": "pass"
+        },
+        "pipeline_agreement": {
+          "status": "pass"
+        },
+        "units_and_periods": {
+          "status": "pass"
+        }
+      }
+    }
+  },
+  "cutoff": "2025-06-01T00:00:00Z",
+  "database_rebuild": "pass",
+  "evidence_kind": "live_sec_bundles",
+  "schema_version": 1,
+  "tampered_copy_error": "Evidence hash mismatch: 8c1903c041f5c27e86ed15f37debb1f41882b7904bba129ef9edc76478b1e8ea.json"
+}

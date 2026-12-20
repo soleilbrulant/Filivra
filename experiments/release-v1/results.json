@@ -1,0 +1,160 @@
+{
+  "anchors": "e87869b2229e7e955587785fb3bde986dad4872b1ad56bf9fade055afc6efa31",
+  "controls": [
+    {
+      "claims": 15,
+      "error": "filing_after_cutoff",
+      "id": "before",
+      "operands": 30,
+      "record": "74224e70a83974b0e2184812dc6501296e01898affe461ca222760ea05bcc0a6"
+    },
+    {
+      "claims": 18,
+      "error": null,
+      "id": "boundary",
+      "identities": 6,
+      "operands": 36,
+      "record": "c57ff6c477e90338ced4daa2fd5014fe07a85dee04c48bda03a239af1fed78f7",
+      "resealed": {
+        "amount": "diverged",
+        "claims": "diverged"
+      }
+    },
+    {
+      "claims": 12,
+      "error": null,
+      "id": "trend",
+      "operands": 18,
+      "record": "220441cf5942350c864d11954fac2a1c0c71b51603cd7c1c11747276c471cbe5"
+    },
+    {
+      "claims": 12,
+      "error": "missing_evidence",
+      "id": "missing",
+      "operands": 18,
+      "record": "bb6486b0f03da24b166c43d3d15eebe5c9ff38508312ab1b451da813ad82c1a3"
+    }
+  ],
+  "format": "fee-release-evaluation-v1",
+  "language": [
+    {
+      "answerable": true,
+      "claims": 4,
+      "id": "report-one",
+      "issued": true,
+      "matched": true,
+      "operands": 6,
+      "record": "45fa2440591b1fdc92d9600cf7748191d325399d64176a87828343e49fa8b4df",
+      "verified": true
+    },
+    {
+      "answerable": true,
+      "error": "unsupported_question",
+      "id": "report-two",
+      "matched": false
+    },
+    {
+      "answerable": true,
+      "claims": 2,
+      "id": "trend-one",
+      "issued": true,
+      "matched": true,
+      "operands": 2,
+      "record": "2cce7c28c925ec35b0205c3f1423568d8d76f1470bd1d973217e4b5b96e55123",
+      "verified": true
+    },
+    {
+      "answerable": true,
+      "claims": 4,
+      "id": "trend-two",
+      "issued": true,
+      "matched": true,
+      "operands": 8,
+      "record": "e55ea8f0cb6789bf3b7f9094052294c29298a739ce78ecd29a4ef80dff320c78",
+      "verified": true
+    },
+    {
+      "answerable": true,
+      "claims": 3,
+      "id": "rank-one",
+      "issued": true,
+      "matched": true,
+      "operands": 6,
+      "record": "68e5f7a00a80efe46c9251c232743a14a51b6529c9267c21628820a433cdabcf",
+      "verified": true
+    },
+    {
+      "answerable": true,
+      "error": "unsupported_question",
+      "id": "rank-two",
+      "matched": false
+    },
+    {
+      "answerable": true,
+      "claims": 6,
+      "id": "filter-one",
+      "issued": true,
+      "matched": true,
+      "operands": 12,
+      "record": "1f0a75a0514b6c6b197d926e6e3fc9443a35371a9a9726fa541a3f110bd92524",
+      "verified": true
+    },
+    {
+      "answerable": true,
+      "claims": 6,
+      "id": "filter-two",
+      "issued": true,
+      "matched": true,
+      "operands": 12,
+      "record": "9f87d580bd7c5eb98124c4b8944147c5c90d81a5ca69fdeccb3bd7780ae1816b",
+      "verified": true
+    },
+    {
+      "answerable": false,
+      "error": "unsupported_question",
+      "id": "ambiguous-one",
+      "matched": false
+    },
+    {
+      "answerable": false,
+      "error": "unsupported_question",
+      "id": "ambiguous-two",
+      "matched": false
+    },
+    {
+      "answerable": false,
+      "error": "unsupported_question",
+      "id": "unsupported-one",
+      "matched": true
+    },
+    {
+      "answerable": false,
+      "error": "unsupported_question",
+      "id": "unsupported-two",
+      "matched": true
+    }
+  ],
+  "paired": {
+    "archive": "b870582fe03e62514f44c435b926db8fe9c520ab14fdb50e995b7ef7a78686db",
+    "verified_pairs": {
+      "both": 0,
+      "frozen_only": 0,
+      "neither": 0,
+      "scripted_only": 20
+    }
+  },
+  "questions": "d4a4e99f80da5397c10b1b8f2e5c6185751cb2a4bf6135090553d2177fabc313",
+  "sha256": "0a24bb09ea164e3013ab099a1fcc9b0abfc7594d42f4d44701b923867e998fc7",
+  "source": "3233f707eef7ac2c4dadc69e8f91197f3ba763c0a4ddf63e55c26d6bff04aa98",
+  "summary": {
+    "aligned": 6,
+    "answerable": 8,
+    "classified": 2,
+    "incorrect_issued": 0,
+    "negative": 4,
+    "operand_checks": 148,
+    "refused": 4,
+    "reproduced": 10,
+    "verified": 6
+  }
+}

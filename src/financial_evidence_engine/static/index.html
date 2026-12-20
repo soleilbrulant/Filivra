@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Filivra</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to workspace</a>
+  <aside id="rail">
+    <div class="brand"><img src="/mark.svg" width="36" height="36" alt="">
+      <div>Filivra<span>RESEARCH</span></div>
+    </div>
+    <nav id="nav" aria-label="Workspace views"></nav>
+    <div id="rail-end"></div>
+  </aside>
+  <div class="layout">
+    <header id="toolbar"></header>
+    <main id="content" tabindex="-1" aria-live="polite"><p class="loading">Opening local evidence…</p></main>
+  </div>
+  <dialog id="modal"></dialog>
+  <dialog id="drawer"></dialog>
+  <div id="notice" role="status"></div>
+  <noscript>This local workbench needs JavaScript. The same tools are available through the fee CLI.</noscript>
+</body>
+</html>

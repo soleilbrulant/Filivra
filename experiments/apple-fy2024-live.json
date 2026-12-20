@@ -1,0 +1,149 @@
+{
+  "actual_calculations": {
+    "net_profit_margin": {
+      "arithmetic": "Decimal; precision=34; ROUND_HALF_EVEN; display=2 decimal places",
+      "display_value": "23.97",
+      "formula": "net_income / revenue * 100",
+      "inputs": [
+        "net_income",
+        "revenue"
+      ],
+      "unit": "percent",
+      "value": "23.97125576994386691728361911337860"
+    },
+    "revenue_growth": {
+      "arithmetic": "Decimal; precision=34; ROUND_HALF_EVEN; display=2 decimal places",
+      "display_value": "2.02",
+      "formula": "(revenue - previous_revenue) / previous_revenue * 100",
+      "inputs": [
+        "revenue",
+        "previous_revenue"
+      ],
+      "unit": "percent",
+      "value": "2.021994077514121345734897008753278"
+    }
+  },
+  "actual_values": {
+    "net_income": "93736000000",
+    "operating_cash_flow": "118254000000",
+    "previous_revenue": "383285000000",
+    "revenue": "391035000000",
+    "shareholders_equity": "56950000000",
+    "total_assets": "364980000000",
+    "total_liabilities": "308030000000"
+  },
+  "checks": {
+    "accession": true,
+    "all_accessions": true,
+    "all_concepts": true,
+    "availability": true,
+    "cli_offline_replay": true,
+    "cli_tamper_detection": true,
+    "company": true,
+    "currencies": true,
+    "fact_periods": true,
+    "filing_date": true,
+    "filing_url": true,
+    "fiscal_end": true,
+    "fiscal_period": true,
+    "net_income": true,
+    "net_profit_margin": true,
+    "operating_cash_flow": true,
+    "original_evidence_unchanged": true,
+    "previous_revenue": true,
+    "provenance_pointers": true,
+    "rejects_pre_filing_cutoff": true,
+    "revenue": true,
+    "revenue_growth": true,
+    "shareholders_equity": true,
+    "total_assets": true,
+    "total_liabilities": true
+  },
+  "evidence_kind": "live_sec",
+  "filing": {
+    "acceptance_datetime_raw": "2024-11-01T10:01:36.000Z",
+    "accession": "0000320193-24-000123",
+    "availability_policy": "midnight New York after filing and raw acceptance calendar dates",
+    "available_from": "2024-11-02T04:00:00+00:00",
+    "evidence": {
+      "json_pointer": "/filings/recent/accessionNumber/189",
+      "raw_path": "raw/303b9b9a5b32474c109f1760e5035185f7aee83f526b597d6ef276b89eed535a.json",
+      "retrieved_at": "2026-12-13T00:34:09.037208+00:00",
+      "sha256": "303b9b9a5b32474c109f1760e5035185f7aee83f526b597d6ef276b89eed535a",
+      "source_url": "https://data.sec.gov/submissions/CIK0000320193.json"
+    },
+    "filed": "2024-11-01",
+    "form": "10-K",
+    "report_date": "2024-09-28",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm"
+  },
+  "negative_cutoff": {
+    "as_of": "2024-09-28T23:59:59Z",
+    "output": {
+      "error": {
+        "message": "No annual revenue facts for the requested fiscal year/currency/cutoff",
+        "type": "AnalysisError"
+      }
+    }
+  },
+  "note": "Evidence kind is an operator label, not independent source authentication.",
+  "period": {
+    "days": 364,
+    "end": "2024-09-28",
+    "fiscal_year": 2024,
+    "start": "2023-10-01"
+  },
+  "query": {
+    "as_of": "2024-11-03T00:00:00+00:00",
+    "currency": "USD",
+    "fiscal_year": 2024,
+    "metrics": [
+      "revenue",
+      "net_income",
+      "total_assets",
+      "total_liabilities",
+      "shareholders_equity",
+      "operating_cash_flow",
+      "net_profit_margin",
+      "revenue_growth"
+    ],
+    "ticker": "AAPL"
+  },
+  "reference_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+  "replay": {
+    "exit_code": 0,
+    "stderr": "Offline replay verified: evidence/apple-fy2024-live-network\n",
+    "stdout_sha256": "073848cba70c4cd1bfd0aea2d9b797c7643b54e867e306b1ce13b9619fa2e44f"
+  },
+  "selection_policy": "original-10k-us-gaap-v1",
+  "source_hashes": [
+    "9686b6800610bd6b4543eddc010a08b78dba37ee2ea87d6533e5ab3091e3f186",
+    "f085735b4d08fb116ade18d24247ffabe11df8eb52eae6556b165831f15ef1ad",
+    "303b9b9a5b32474c109f1760e5035185f7aee83f526b597d6ef276b89eed535a"
+  ],
+  "sources": [
+    {
+      "raw_path": "raw/9686b6800610bd6b4543eddc010a08b78dba37ee2ea87d6533e5ab3091e3f186.json",
+      "retrieved_at": "2026-12-13T00:34:05.654928+00:00",
+      "sha256": "9686b6800610bd6b4543eddc010a08b78dba37ee2ea87d6533e5ab3091e3f186",
+      "source_url": "https://www.sec.gov/files/company_tickers.json"
+    },
+    {
+      "raw_path": "raw/f085735b4d08fb116ade18d24247ffabe11df8eb52eae6556b165831f15ef1ad.json",
+      "retrieved_at": "2026-12-13T00:34:07.727782+00:00",
+      "sha256": "f085735b4d08fb116ade18d24247ffabe11df8eb52eae6556b165831f15ef1ad",
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json"
+    },
+    {
+      "raw_path": "raw/303b9b9a5b32474c109f1760e5035185f7aee83f526b597d6ef276b89eed535a.json",
+      "retrieved_at": "2026-12-13T00:34:09.037208+00:00",
+      "sha256": "303b9b9a5b32474c109f1760e5035185f7aee83f526b597d6ef276b89eed535a",
+      "source_url": "https://data.sec.gov/submissions/CIK0000320193.json"
+    }
+  ],
+  "tampered_replay": {
+    "exit_code": 1,
+    "stderr": "{\"error\": {\"type\": \"AnalysisError\", \"message\": \"Evidence hash mismatch: f085735b4d08fb116ade18d24247ffabe11df8eb52eae6556b165831f15ef1ad.json\"}}\n",
+    "stdout": ""
+  }
+}
