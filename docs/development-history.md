@@ -9,11 +9,9 @@ and no commits were backdated or synthesized.
 
 - **Earliest verifiable local activity:** **11 December 2026** (IST). Local
   workspace initialization metadata dates project creation to
-  `2026-12-11` (`01:12 +0530`).
-- **Pre-December-11 activity:** No verifiable local files, documentation
+  `2026-12-11` (`01:12 +0530`). No verifiable local files, documentation
   references, charters, architecture decision records or session records
-  preceding 11 December 2026 exist in the inspected development environment.
-  **18 November 2026 is not verified as a start date** and is not claimed here.
+  precede that date in the inspected development environment.
 - **Uncommitted pre-RC1 development:** Work from 11 December through
   19 December 2026 took place in an uncommitted local workspace. That local
   repository contains zero authored commit objects. All five genuine Git
