@@ -61,10 +61,25 @@ for the reviewer ZIP.
 
 ## Rebuild the kits
 
-Use a fresh checkout and fresh output paths. The recorded build used CPython
-3.13.2, setuptools 84.0.0, pip 24.3.1 and the epoch below. Use setuptools
-77.0.3 or newer for [SPDX project metadata](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/).
-Toolchain and compression differences can change the bytes.
+Use a fresh checkout and fresh output paths. The recorded `1.0.0` build used:
+
+- CPython `3.13.2`
+- `setuptools 84.0.0`
+- `pip 24.3.1`
+- `SOURCE_DATE_EPOCH=1797552000`
+
+Use `setuptools>=77.0.3` for
+[SPDX project metadata](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/).
+
+**Pinned-toolchain vs cross-toolchain reproducibility.** Rebuilding under the
+pinned toolchain and epoch above produced byte-identical `1.0.0` wheels
+(`181,868` bytes,
+SHA-256 `4ad26d4bd51d99e75671dec604086f726c8e8ca28c9a98a7a94b0ed908a3a593`).
+Building with a different toolchain or without `SOURCE_DATE_EPOCH` is **not**
+guaranteed to be byte-identical: during post-release audit, an unpinned build
+on CPython `3.12.5` with a newer `setuptools` produced a `181,869`-byte wheel
+with identical runtime source files under `src/`. Compare unpacked wheel
+contents and `dist-info/licenses/` when verifying across toolchains.
 
 ```sh
 export SOURCE_DATE_EPOCH=1797552000

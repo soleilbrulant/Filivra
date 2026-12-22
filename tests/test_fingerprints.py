@@ -2,6 +2,9 @@
 
 import hashlib
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -79,3 +82,21 @@ def test_legacy_report_comparison_keeps_hash_policy_explicit(tmp_path):
     file.write_text(json.dumps(seal({**payload, "code_hash_policy": "unknown"})))
     with pytest.raises(AnalysisError, match="fingerprint policy"):
         evaluation.load_report(file)
+
+
+def test_check_fingerprints_script_handles_symlinked_tmpdir(tmp_path):
+    real_tmp = tmp_path / "real-tmp"
+    real_tmp.mkdir()
+    link_tmp = tmp_path / "link-tmp"
+    link_tmp.symlink_to(real_tmp)
+    script = Path(__file__).resolve().parents[1] / "experiments" / "check_fingerprints.py"
+    output = subprocess.check_output(
+        [sys.executable, "-IB", str(script)],
+        env={**os.environ, "TMPDIR": str(link_tmp)},
+        timeout=60,
+    )
+    result = json.loads(output)
+    assert result["matching_runs"] == 6
+    assert result["source_change_detected"] is True
+    assert result["code_hash"] == evaluation.code_identity()["code_hash"]
+    assert result["code_hash_policy"] == evaluation.code_identity()["code_hash_policy"]
