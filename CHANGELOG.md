@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0 · 22 December 2026
+
+Stable release for bounded offline financial research with human scope review.
+Only release metadata and documentation changed since the reviewed RC3 commit.
+The package version changes the Python fingerprint. Historical scores, replay
+policies and [third-party exclusions](THIRD_PARTY_NOTICES.md) remain unchanged.
+See the [independent review](experiments/review-rc3.md) for the limits of the small trial.
+
 ## 1.0.0rc3 · Corrective candidate
 
 - Require a complete annual question form before accepting an analyst plan.

@@ -1,16 +1,17 @@
-# Filivra 1.0.0rc3 candidate verification
+# Filivra 1.0.0 release verification
 
 The public source is the [Filivra repository](https://github.com/soleilbrulant/Filivra)
-on the corrective branch. Pin the reviewed PR head before rebuilding.
+at the annotated tag `v1.0.0`. This release promotes reviewed RC3 commit
+`dfee351023300f57b1667129e69bbb2481d309f5` with version and documentation changes only.
 
 ```sh
-git clone --branch corrective/financial-intent-and-evidence https://github.com/soleilbrulant/Filivra.git
+git clone --branch v1.0.0 https://github.com/soleilbrulant/Filivra.git
 cd Filivra
 git rev-parse HEAD
-git merge-base --is-ancestor f70990a282fd70f8862ea81d87b6467581a40bbf HEAD
+git merge-base --is-ancestor dfee351023300f57b1667129e69bbb2481d309f5 HEAD
 ```
 
-Compare HEAD against the reviewed commit. The ancestry check must exit zero. Tag names and checksums on their own do not
+Compare HEAD against the published stable commit. The ancestry check must exit zero. Tag names and checksums on their own do not
 authenticate a publisher. Follow the [quickstart](../README.md#quickstart)
 for installation and the [review guide](../REVIEW.md) for the financial checks.
 
@@ -47,7 +48,7 @@ release_dir="$PWD"
 shasum -a 256 -c SHA256SUMS
 grep -Fx 'Copyright (c) 2026 Shashwat Verma' LICENSE
 mkdir ../filivra-source
-python3.12 -m zipfile -e Filivra-1.0.0rc3-source.zip ../filivra-source
+python3.12 -m zipfile -e Filivra-1.0.0-source.zip ../filivra-source
 cd ../filivra-source/Filivra
 python3.12 -ISB experiments/package_release.py --verify .
 python3.12 -ISB experiments/package_release.py --verify "$release_dir"
@@ -69,7 +70,7 @@ Toolchain and compression differences can change the bytes.
 export SOURCE_DATE_EPOCH=1797552000
 python -m pip wheel --no-index --no-build-isolation --no-deps --wheel-dir dist .
 python -IB experiments/package_release.py \
-  --wheel dist/financial_evidence_engine-1.0.0rc3-py3-none-any.whl \
+  --wheel dist/financial_evidence_engine-1.0.0-py3-none-any.whl \
   --output evidence/release-local
 python -ISB experiments/package_release.py --verify evidence/release-local
 (cd evidence/release-local && shasum -a 256 -c SHA256SUMS)

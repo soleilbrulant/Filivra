@@ -1,4 +1,4 @@
-# Independent review guide · Filivra 1.0.0rc3
+# Independent review guide · Filivra 1.0.0
 
 The shortest review starts with one question and one transferred ZIP.
 The longer path checks the original source observations, all four execution
@@ -10,8 +10,8 @@ weights are required for any check below.
 
 | Distribution | Contents |
 | --- | --- |
-| `Filivra-1.0.0rc3-source.zip` | GitHub source tree, tests, documentation, reference calculations, research summaries, published planner scores and ten portable executions |
-| `Filivra-1.0.0rc3-review.zip` | Same public source plus the MIT-declared application wheel |
+| `Filivra-1.0.0-source.zip` | GitHub source tree, tests, documentation, reference calculations, research summaries, published planner scores and ten portable executions |
+| `Filivra-1.0.0-review.zip` | Same public source plus the MIT-declared application wheel |
 | Release directory | Both ZIPs, `wheelhouse/`, ten standalone `examples/`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `RELEASE-MANIFEST.json` and `SHA256SUMS` |
 
 The [MIT license](LICENSE) carries the credit `Copyright (c) 2026 Shashwat Verma`.
@@ -22,7 +22,7 @@ Use only the final distribution identified by the published digests.
 Check a separately supplied digest before running any received code. If
 you have the entire release directory, run `shasum -a 256 -c SHA256SUMS`
 there, or `sha256sum -c SHA256SUMS` on Linux. If you received one ZIP,
-compare `shasum -a 256 Filivra-1.0.0rc3-review.zip` with its expected value.
+compare `shasum -a 256 Filivra-1.0.0-review.zip` with its expected value.
 A checksum alongside an untrusted download cannot establish who supplied it.
 
 Extract one verified kit into an unused directory. The following commands
@@ -32,7 +32,7 @@ source-only review. Verify the untouched contents **before** creating any
 environment, cache, database or extra files there.
 
 ```sh
-mkdir ../fee-review && python3.12 -m zipfile -e Filivra-1.0.0rc3-review.zip ../fee-review
+mkdir ../fee-review && python3.12 -m zipfile -e Filivra-1.0.0-review.zip ../fee-review
 cd ../fee-review/Filivra
 python3.12 -ISB experiments/package_release.py --verify .
 ```
@@ -51,7 +51,7 @@ From the extracted reviewer root, with package-index access for dependencies,
 ```sh
 python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install wheelhouse/financial_evidence_engine-1.0.0rc3-py3-none-any.whl
+python -m pip install wheelhouse/financial_evidence_engine-1.0.0-py3-none-any.whl
 python -m pip check
 fee --version
 ```
@@ -67,7 +67,7 @@ access. From the reviewer root on that machine, create a new wheel directory.
 
 ```sh
 python3.12 -m pip wheel --wheel-dir offline-wheels \
-  wheelhouse/financial_evidence_engine-1.0.0rc3-py3-none-any.whl \
+  wheelhouse/financial_evidence_engine-1.0.0-py3-none-any.whl \
   duckdb==1.5.6 httpx==0.29.0 tzdata
 ```
 
@@ -78,7 +78,7 @@ the path to the transferred dependency directory.
 
 ```sh
 python -m pip install --no-index --find-links ../offline-wheels \
-  financial-evidence-engine==1.0.0rc3 duckdb==1.5.6 httpx==0.29.0 tzdata
+  financial-evidence-engine==1.0.0 duckdb==1.5.6 httpx==0.29.0 tzdata
 python -m pip check
 ```
 

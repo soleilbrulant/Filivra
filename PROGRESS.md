@@ -1,6 +1,10 @@
 # Progress
 
-## RC3 final local gate
+## 1.0.0 · 22 December 2026
+
+Approved for bounded offline research with human scope review. All 38 RC3 runtime files matched the final freeze before versioning. Only the package version changes in the runtime. Retain prior evaluation records as historical results.
+
+## RC3 final local gate (historical)
 
 Installed regression passed 707 with two historical private-trace skips. Frontend passed 13/13.
 Directory, financial, corruption, history and transfer gates passed on the replacement freeze.

@@ -39,7 +39,7 @@ needs `tzdata` installed.
 python3.12 -m pip wheel --wheel-dir wheelhouse .
 # On the recipient
 python3.12 -m venv .venv
-.venv/bin/python -m pip install --no-index --find-links wheelhouse 'financial-evidence-engine==1.0.0rc3'
+.venv/bin/python -m pip install --no-index --find-links wheelhouse 'financial-evidence-engine==1.0.0'
 .venv/bin/python -m pip check
 .venv/bin/fee reproduce transfer.zip --full
 ```

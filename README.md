@@ -2,6 +2,11 @@
 
 A deterministic financial computation engine with typed execution graphs, filing-level provenance and portable replay, written in Python.
 
+**Version 1.0.0 supports bounded offline financial research with human scope review.**
+Check the resolved issuers, periods, units, operation and filing cutoff before relying on an answer.
+Use structured requests when precision matters. The ten-question RC3 follow-up
+does not establish general language reliability.
+
 **Which company improved its net profit margin most between FY2023 and FY2024?**
 The answer depends on the issuer universe, the accounting concepts used for
 income and revenue, and which filings were available when the question was asked.
@@ -76,7 +81,7 @@ The commands use a POSIX shell. After installing the dependencies, all examples
 run on bundled SEC evidence without API credentials, live retrieval or a model.
 
 ```sh
-git clone --branch corrective/financial-intent-and-evidence --depth 1 https://github.com/soleilbrulant/Filivra.git
+git clone --branch v1.0.0 --depth 1 https://github.com/soleilbrulant/Filivra.git
 cd Filivra
 python3.12 -m venv .venv
 . .venv/bin/activate
