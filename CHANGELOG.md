@@ -66,4 +66,5 @@ candidate adds an annual research workflow to the existing engine.
   agent harness, experiments, factor analysis and local workbench.
 
 These version labels identify implementation checkpoints. No external
-publication is implied.
+publication is implied. See [development history](docs/development-history.md)
+for the retrospective pre-RC1 timeline.

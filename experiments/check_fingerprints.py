@@ -12,7 +12,7 @@ PROBE = """
 import json, sys
 from pathlib import Path
 if sys.argv[1]:
-    base = Path(sys.argv[1])
+    base = Path(sys.argv[1]).resolve()
     sys.path.insert(0, str(base))
 else:
     base = Path(sys.prefix).resolve()
