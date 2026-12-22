@@ -158,6 +158,17 @@ class Selection:
         self.origins = {}
         self.query = {}
 
+    @classmethod
+    def replay(cls, path, bundle_id):
+        """Pin the entire capture, including every original retrieval clock."""
+        origin = EvidenceSession(path)
+        if origin.bundle_id != bundle_id:
+            raise AnalysisError("Capture manifest hash mismatch")
+        session = cls(lambda _url: origin)
+        session.sources = origin.sources
+        session.origins = {ref["source_url"]: origin for ref in origin.sources}
+        return session
+
     def set_query(self, query):
         self.query = query
 
@@ -231,9 +242,9 @@ def candidate_years(session, ticker, cik, as_of):
     }
 
 
-def available_metrics(session, ticker, year, as_of):
+def available_metrics(session, ticker, year, as_of, *, currency="USD"):
     """Narrow the canonical replay query only for genuinely unavailable inputs."""
-    args = {"ticker": ticker, "fiscal_year": year, "as_of": as_of}
+    args = {"ticker": ticker, "fiscal_year": year, "as_of": as_of, "currency": currency}
     try:
         return analyze(session, **args), {}
     except MissingInput:

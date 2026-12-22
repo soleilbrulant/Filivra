@@ -39,7 +39,7 @@ from financial_evidence_engine.evidence import (
 )
 from financial_evidence_engine.execution import execute, execution_record, pin_evidence
 from financial_evidence_engine.factors import DEFAULT_WEIGHTS, FORMULAS, screen
-from financial_evidence_engine.planning import TICKER
+from financial_evidence_engine.planning import TICKER, intent_issue
 from financial_evidence_engine.portable import _pack, reproduce, rerun, revalidate
 from financial_evidence_engine.proof import analysis_export, claim_graph
 from financial_evidence_engine.providers import APPLE_BINARY, BUILT_INS, HTTPModel
@@ -48,6 +48,7 @@ from financial_evidence_engine.sec_client import SECClient
 from financial_evidence_engine.store import (
     annual,
     captured_at,
+    check_annual_compatibility,
     connect,
     derive,
     ingest,
@@ -256,7 +257,7 @@ class Workspace:
             "splits": list(SPLITS),
         }
 
-    def _selection(self, as_of=None, observed_only=False):
+    def _selection(self, as_of=None, observed_only=False, *, allow_live=True):
         # The newest eligible source wins. Resolve URLs internally and pin each
         # capture to its manifest before using the raw response.
         cutoff = timestamp(as_of) if observed_only else None
@@ -292,6 +293,8 @@ class Workspace:
                 raise Unavailable(
                     "No stored SEC snapshot by this cutoff. Later captures cannot fill this gap."
                 )
+            if not allow_live:
+                raise Unavailable("Source absent from the offline cache")
             if not self.live and not os.environ.get("SEC_USER_AGENT", "").strip():
                 raise Unavailable(
                     "No cached SEC response. Live access requires SEC_USER_AGENT on the server."
@@ -331,34 +334,98 @@ class Workspace:
         except Unavailable as exc:
             return {"ticker": ticker, "cik": cik, "years": [], "reason": str(exc)}
 
+    def _recover(self, db, selected, missing):
+        """Try each eligible capture independently, checking agreement before any write."""
+        originals = selected.observations
+        anchor = next(iter(originals.values()))
+        ticker, cik = anchor["company"]["ticker"], anchor["company"]["cik"]
+        year, currency = anchor["query"]["fiscal_year"], anchor["query"]["currency"]
+        url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
+        pending, proposals, seen = [], [], set()
+
+        def consider(session):
+            item, gaps = available_metrics(session, ticker, year, selected.as_of, currency=currency)
+            proposals.append(item)
+            if missing.keys() - gaps.keys():
+                pending.append((session, item))
+            for metric in list(missing):
+                if metric in gaps:
+                    missing[metric] = gaps[metric]
+                else:
+                    del missing[metric]
+
+        # Even after the first successful recovery, check distinct captures for
+        # conflicting, previously unmaterialized values. Never mix their operands.
+        for key, original in originals.items():
+            digest = original["facts"]["revenue"]["evidence"][0]["sha256"]
+            if digest in seen:
+                continue
+            if len(seen) >= 32:
+                raise AnalysisError("Too many distinct captures to validate one issuer-year")
+            seen.add(digest)
+            path = db.execute("SELECT path FROM bundles WHERE id=?", [key]).fetchone()[0]
+            consider(Selection.replay(Path(path), key))
+
+        # A refresh or a different fiscal year may already have supplied more
+        # complete companyfacts. Never call a live provider to fill a cached gap.
+        if missing:
+            latest = self._selection(selected.as_of, selected.observed_only, allow_live=False)
+            try:
+                _, ref = latest.fetch(url)
+                if ref["sha256"] not in seen:
+                    issuer(latest, ticker, cik)
+                    consider(latest)
+            except Unavailable:
+                pass  # No additional eligible local selection. Keep the explicit gaps.
+        check_annual_compatibility([*originals.values(), *proposals])
+        return pending
+
     def ensure(self, ticker, cik, year, as_of, observed_only):
         # dispatch serializes concurrent selections. The second request
         # rechecks the first one's evidence without making another SEC call.
-        try:
-            with self._read() as db:
+        pending, recovered = [], []
+        with self._read() as db:
+            try:
                 selected = annual(db, ticker, year, as_of, observed_only=observed_only)
+            except Unavailable:
+                selected = None
+            if selected is not None:
                 row = selected.metric("revenue")
                 if row["cik"] != cik:
                     raise AnalysisError("Selected CIK conflicts with an existing filing")
-                item = selected.observations[row["bundle_ids"][0]]
+                key = max(row["bundle_ids"], key=lambda k: len(selected.observations[k]["facts"]))
+                item = selected.observations[key]
                 missing = {}
                 for metric in METRICS:
                     try:
                         selected.metric(metric)
                     except Unavailable as exc:
                         missing[metric] = str(exc)
-                result = {"status": "cached", "bundle_id": row["bundle_ids"][0], "facts_added": 0}
-        except Unavailable:
+                result = {"status": "cached", "bundle_id": key, "facts_added": 0}
+                # A complete panel can still hide a disagreement in another narrow capture.
+                if missing or len(selected.observations) > 1:
+                    before = list(missing)
+                    pending = self._recover(db, selected, missing)
+                    recovered = [m for m in before if m not in missing]
+        if selected is None:
             session = self._selection(as_of, observed_only)
             try:
                 issuer(session, ticker, cik)
                 item, missing = available_metrics(session, ticker, year, as_of)
             except Unavailable as exc:
                 return {"status": "unavailable", "year": year, "reason": str(exc)}
-            target = self.root / "runs" / uuid4().hex
-            session.save(target, item)
+            pending.append((session, item))
+        if pending:
+            added = 0
             with connect(self.path) as db:
-                result = ingest(db, target)
+                for session, item in pending:
+                    target = self.root / "runs" / uuid4().hex
+                    session.save(target, item)
+                    result = ingest(db, target)
+                    added += result["facts_added"]
+            result["facts_added"] = added
+            if recovered:
+                result["recovered_metrics"] = recovered
         with self._read() as db:
             checked = verify(db, ticker, year, as_of, observed_only=observed_only)
         checks = checked["checks"]
@@ -528,6 +595,8 @@ class Workspace:
             if not request.lstrip().startswith("{"):
                 # Graph routes must never fall through to an agent, even on invalid input.
                 if not is_composed_question(request):
+                    if issue := intent_issue(request):
+                        raise AnalysisError(issue[1])
                     raise AnalysisError(
                         "Specify a research question ending in a currency or a graph"
                     )

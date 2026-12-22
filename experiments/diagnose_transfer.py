@@ -16,7 +16,7 @@ from financial_evidence_engine.analyst import run_agent
 from financial_evidence_engine.benchmark import ROOT, Case, load_cases
 from financial_evidence_engine.datasets import load_partition, prompt
 from financial_evidence_engine.environment import FinancialEnvironment
-from financial_evidence_engine.evaluation import code_fingerprint, load_report
+from financial_evidence_engine.evaluation import code_identity, load_report
 from financial_evidence_engine.evidence import AnalysisError, read_json, write_json
 from financial_evidence_engine.planning import Plan
 from financial_evidence_engine.rewards import score
@@ -186,7 +186,7 @@ def diagnose(model, examples, database, include_test=False, original=None):
             "kind": "offline_transfer_diagnostic",
             "model": adapter.name,
             "parameters": sum(p.numel() for p in adapter.model.parameters()),
-            "code_hash": code_fingerprint(),
+            **code_identity(),
             "script_hash": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
             "checks_against_run": reference["id"] if reference else None,
             "dataset": dataset,

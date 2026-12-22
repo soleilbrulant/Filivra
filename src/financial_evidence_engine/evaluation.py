@@ -5,10 +5,12 @@ from __future__ import annotations
 import hashlib
 import json
 import platform
+import re
 from dataclasses import asdict
 from datetime import UTC, datetime
 from decimal import Context, Decimal, localcontext
 from importlib.metadata import version
+from importlib.resources import files
 from pathlib import Path
 from uuid import uuid4
 
@@ -21,14 +23,24 @@ from financial_evidence_engine.evidence import AnalysisError, evidence_bytes, re
 from financial_evidence_engine.rewards import Reward, score
 from financial_evidence_engine.traces import append_record, digest, seal
 
+CODE_HASH_POLICY = "fee-package-python-v2"
+LEGACY_CODE_HASH_POLICY = "legacy-cwd-v1"
+
 
 def code_fingerprint() -> str:
-    root = Path(__file__).parent
-    files = sorted(root.glob("*.py"))
-    native = Path("native/Planner.swift")
-    if native.exists():
-        files.append(native)
-    return digest({file.name: hashlib.sha256(file.read_bytes()).hexdigest() for file in files})
+    """Hash the engine's flat Python package. External providers are separate run inputs."""
+    sources = {
+        item.name: hashlib.sha256(item.read_bytes()).hexdigest()
+        for item in files("financial_evidence_engine").iterdir()
+        if item.name.endswith(".py") and item.is_file()
+    }
+    if not {"__init__.py", "evaluation.py"} <= sources.keys():
+        raise AnalysisError("Python sources missing for experiment fingerprint")
+    return digest({"policy": CODE_HASH_POLICY, "sources": sources})
+
+
+def code_identity() -> dict[str, str]:
+    return {"code_hash": code_fingerprint(), "code_hash_policy": CODE_HASH_POLICY}
 
 
 def benchmark_inputs(cases: list[Case], truths: dict[str, Truth]) -> dict:
@@ -148,7 +160,7 @@ def evaluate(
         "dataset": dataset,
         **benchmark_inputs(cases, truths),
         "split": split or ("selected" if ids is not None else "all"),
-        "code_hash": code_fingerprint(),
+        **code_identity(),
         "runtime": _runtime(model),
         "budget": asdict(budget),
         "reward": asdict(reward),
@@ -213,6 +225,11 @@ def load_report(path: Path) -> dict:
             or digest({k: v for k, v in data.items() if k != "sha256"}) != data["sha256"]
         ):
             raise ValueError
+        if "code_hash_policy" in data:
+            if data["code_hash_policy"] != CODE_HASH_POLICY:
+                raise AnalysisError("Unsupported experiment fingerprint policy")
+            if not re.fullmatch("[a-f0-9]{64}", data["code_hash"]):
+                raise ValueError
         if summarize(data["results"]) != data["summary"]:
             raise ValueError
         return data
@@ -237,6 +254,17 @@ def compare_reports(left: dict, right: dict) -> dict:
                 "delta_ms": b["elapsed_ms"] - a["elapsed_ms"],
             }
         )
+    policies = {
+        "before": left.get("code_hash_policy", LEGACY_CODE_HASH_POLICY),
+        "after": right.get("code_hash_policy", LEGACY_CODE_HASH_POLICY),
+    }
+    changes = [
+        k
+        for k in ("provider", "kind", "budget", "reward", "code_hash", "runtime")
+        if left[k] != right[k]
+    ]
+    if policies["before"] != policies["after"]:
+        changes.append("code_hash_policy")
     return {
         "from": left["id"],
         "to": right["id"],
@@ -245,11 +273,8 @@ def compare_reports(left: dict, right: dict) -> dict:
         "after": right["summary"],
         "direction": "after minus before",
         "pass_rate_delta": round(right["summary"]["pass_rate"] - left["summary"]["pass_rate"], 6),
-        "changed_settings": [
-            k
-            for k in ("provider", "kind", "budget", "reward", "code_hash", "runtime")
-            if left[k] != right[k]
-        ],
+        "code_hash_policies": policies,
+        "changed_settings": changes,
         "improvements": [r["id"] for r in rows if not r["before"] and r["after"]],
         "regressions": [r["id"] for r in rows if r["before"] and not r["after"]],
         "cases": rows,

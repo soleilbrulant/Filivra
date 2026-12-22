@@ -127,7 +127,10 @@ function compositionView(record){
     return mono(unit==="pp"?fmt(row.value)+" pp":amount({...row,unit}));
   }
   const result=final.result;
-  const summary=result?.columns?table(["Metric · fiscal basis",...tickers],result.columns.map(id=>{
+  const paired=record.format==="fee-execution-v4";
+  const summary=paired&&result?table(["Operand scope",label(nodes[root].type.measure)],result.rows.map(row=>[
+    bold(row.label||row.ticker+" FY"+row.fiscal_year),value(row,result.unit)
+  ])):result?.columns?table(["Metric · fiscal basis",...tickers],result.columns.map(id=>{
     const type=nodes[id].type;
     const caption=label(type.measure)+" · FY"+type.years.join("–")+" · "+type.unit;
     return [button(caption,()=>focus(id),"dependency","layers"),
@@ -148,7 +151,7 @@ function compositionView(record){
       ...(node.threshold!=null?[text("Threshold "+node.threshold+" "+node.unit)]:[]),
       ...(node.inputs?[div("edges",small("Inputs"),node.inputs.map(key=>
         button(key,()=>focus(key),"dependency","layers")))]:[]),
-      table(["Issuer","Value","Source claims"],tickers.map(ticker=>{
+      table(["Issuer","Value","Source claims"],(paired?Object.keys(node.rows):tickers).map(ticker=>{
         const row=node.rows[ticker];
         return [bold(ticker),value(row,type.unit),div("edges",(row.claims||[]).map(source))];
       })),
@@ -182,7 +185,7 @@ function review(record,file){
     downloadFile(await api("rerun",file),"Filivra-new-execution.zip");
     notify("New execution downloaded. Open its ZIP to inspect the new decision.");
   }));
-  const composed=["fee-execution-v2","fee-execution-v3"].includes(record.format);
+  const composed=["fee-execution-v2","fee-execution-v3","fee-execution-v4"].includes(record.format);
   const proofs=composed?[]:(record.proof?.claims||[]).map(graph=>{
     const r=graph.measurement;
     return button(r.ticker+" FY"+r.fiscal_year+" · "+label(r.metric),
@@ -190,6 +193,8 @@ function review(record,file){
   });
   return div("stack",
     tag("Historical reproduction passed","good"),
+    record.engine==="financial-evidence-engine/intent.2"||(record.format==="fee-execution-v1"&&!trace.intent_policy)?
+      callout("Legacy interpretation. Replay checks the recorded calculation only. Review the original question and scope.","warning"):null,
     small(when(trace.as_of,true)+" · "+(trace.observed_only?"Observed only":"Filing availability")),
     composed?compositionView(record):div("stack",
       bold(trace.requested_question||trace.question),text(final.answer||final.termination_reason)),
@@ -228,7 +233,7 @@ function traceView(record,experiment=""){
     downloadFile(await api("portable",{id:record.run_id}),"Filivra-"+record.run_id+".zip");
   }),"btn","layers"):null;
   const items=record.events.map((event,i)=>{
-    const name={model:"Plan",tool:label(event.name||"tool"),validation:"Arguments checked",failure:"Execution stopped",retry:"Retry"}[event.kind];
+    const name={model:"Plan",operation:label(event.id||"operation"),tool:label(event.name||"tool"),validation:"Arguments checked",failure:"Execution stopped",retry:"Retry"}[event.kind];
     return div("event",span("event-id",String(i+1)),details(div("spread",bold(name),small(event.elapsed_ms!=null?event.elapsed_ms+" ms":event.status||"")),pre(event)));
   });
   return div("stack",div("spread",h("h3",{},"Execution trace"),div("controls",replay,archive)),
@@ -238,9 +243,10 @@ function traceView(record,experiment=""){
 }
 function answer(record,experiment=""){
   const result=record.final;
-  const failed=result.status!=="success";
+  const failed=result.status==="failure";
   const cites=result.comparison_evidence?.length?result.comparison_evidence:(result.citations||[]);
-  return div("stack",small(record.provider+"  ·  "+result.elapsed_ms+" ms  ·  "+
+  const runLabel=record.kind==="composition"?"Deterministic comparison":record.provider+"  ·  "+result.elapsed_ms+" ms";
+  return div("stack",small(runLabel+"  ·  "+
       (record.observed_only?"Observed only":"Filing availability")+"  ·  "+when(record.as_of,true)),
     !experiment && !sameBasis(record) ? callout("This saved question used a different cutoff or retrieval policy. Ask again to use the current settings.","warning") : null,
     div("question",record.requested_question||record.question),
@@ -344,7 +350,7 @@ export async function analyst(main,render){
   async function updateHistory(){
     const data=await api("runs");
     history.replaceChildren(...data.questions.slice(0,10).map(item=>button(
-      [div("expand",item.question,small(item.provider+" · "+when(item.as_of,true)))],e=>action(e.currentTarget,"Loading",async()=>{
+      [div("expand",item.question,small((item.provider||"Deterministic comparison")+" · "+when(item.as_of,true)))],e=>action(e.currentTarget,"Loading",async()=>{
         const {record}=await api("trajectory",{id:item.run_id,experiment:"",replay:false});
         S.lastTrace=record;result.replaceChildren(card(div("padded",answer(record))));
       }),"list-row sample")));
@@ -380,7 +386,7 @@ function reportView(report){
       r.guard_refusals==null || r.unattributed_refusals>0 ? small("This run lacks complete attribution for unsupported decisions.") : null,
     card(blockTitle("Case verification",tag(selection(report))),table(["Question","Split","Verified","Reward","Calls","Time"],cases,"cases"),
       div("padded",details("Experiment metadata and all signals",pre({id:report.id,hash:report.sha256,dataset_hash:report.dataset_hash,
-        runtime:report.runtime,code:report.code_hash,budget:report.budget,reward:report.reward,summary:report.summary,source_ids:report.source_ids})))));
+        runtime:report.runtime,code:report.code_hash,code_hash_policy:report.code_hash_policy||"legacy-cwd-v1",budget:report.budget,reward:report.reward,summary:report.summary,source_ids:report.source_ids})))));
 }
 function compareRuns(reports){
   const compatible=(a,b)=>a.id!==b.id && a.dataset_hash===b.dataset_hash &&

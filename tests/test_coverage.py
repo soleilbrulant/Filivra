@@ -287,6 +287,44 @@ def test_refresh_retains_earlier_directory_without_network(terminal, payloads, m
     assert calls == [TICKERS_URL, TICKERS_URL]
 
 
+@pytest.mark.parametrize("conflict", [False, True])
+def test_recover_from_refreshed_snapshot_respects_both_clocks(
+    terminal, payloads, monkeypatch, conflict
+):
+    app, calls = terminal
+    facts = payloads[FACTS_URL]["facts"]["us-gaap"]
+    concept = CONCEPTS["net_income"][0]
+    income = facts.pop(concept)
+    initial = app.ensure(**REQUEST, year=2024)
+    assert set(initial["missing"]) == {"net_income", "net_profit_margin"}
+    assert app.catalog()["bundles"] == 1
+
+    # Only the explicit refresh may use the mock SEC transport.
+    monkeypatch.setattr(app.live, "_now", lambda: datetime(2026, 3, 1, tzinfo=UTC))
+    facts[concept] = income
+    if conflict:
+        facts[REVENUE_TAG]["units"]["USD"][0]["val"] += 1
+    app.coverage(**REQUEST, refresh=True)
+    count = len(calls)
+    strict = {**ISSUER, "year": 2024, "observed_only": True}
+    old = app.ensure(**strict, as_of="2026-02-28T23:59:59Z")
+    assert old["status"] == "cached" and set(old["missing"]) == set(initial["missing"])
+    at_capture = "2026-03-01T00:00:00Z"
+    if conflict:
+        with pytest.raises(AnalysisError, match="Conflicting fact observations"):
+            app.ensure(**strict, as_of=at_capture)
+        assert app.catalog()["bundles"] == 1
+    else:
+        recovered = app.ensure(**strict, as_of=at_capture)
+        assert not recovered["missing"]
+        assert recovered["recovered_metrics"] == ["net_income", "net_profit_margin"]
+        assert app.ensure(**strict, as_of=at_capture)["status"] == "cached"
+        assert app.catalog()["bundles"] == 2
+        prior = app.ensure(**strict, as_of="2026-02-28T23:59:59Z")
+        assert prior == old
+    assert len(calls) == count
+
+
 def test_sec_name_variants_keep_exact_tickers_and_refuse_collisions():
     from financial_evidence_engine.planning import bind_companies
 

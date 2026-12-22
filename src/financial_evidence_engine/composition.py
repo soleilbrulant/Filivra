@@ -4,20 +4,21 @@ from __future__ import annotations
 
 import operator
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import date, timedelta
 from decimal import ROUND_HALF_EVEN, Context, Decimal, Inexact, localcontext
 
 from financial_evidence_engine.analysis import DURATION_METRICS, METRICS, _percentage
-from financial_evidence_engine.analyst import _check_measurement, _redact
+from financial_evidence_engine.analyst import _check_measurement, _citation, _redact
 from financial_evidence_engine.evidence import AnalysisError, Unavailable, timestamp
-from financial_evidence_engine.planning import TICKER
+from financial_evidence_engine.planning import fact_issue, normalize_ticker, paired_question
 from financial_evidence_engine.proof import claim_graph
 from financial_evidence_engine.store import annual, selection_checks
 from financial_evidence_engine.traces import seal
 
 VERSION = "fee-composition-v1"
 RESEARCH_VERSION = "fee-composition-v2"
+PAIRED_VERSION = "fee-composition-v3"
 MAX_NODES = 16
 MAX_DEPTH = 8
 IDENTIFIER = re.compile(r"[a-z][a-z0-9_]{0,23}")
@@ -64,14 +65,22 @@ class Node:
     operator: str | None = None
     threshold: str | None = None
     unit: str | None = None
+    ticker: str | None = None
 
     @classmethod
-    def parse(cls, obj, *, allow_report=False):
+    def parse(cls, obj, *, allow_report=False, paired=False):
         if not isinstance(obj, dict) or not _identifier(obj.get("id")):
             raise GraphError("invalid_node", "Expected a short lowercase operation identifier")
         op = obj.get("op")
         if op == "select":
-            if set(obj) != {"id", "op", "metric", "year"} or obj["metric"] not in METRICS:
+            required = {"id", "op", "metric", "year"}
+            if paired:
+                required.add("ticker")
+                try:
+                    obj = {**obj, "ticker": normalize_ticker(obj.get("ticker"))}
+                except AnalysisError as exc:
+                    raise GraphError("invalid_universe", "Each operand needs an issuer") from exc
+            if set(obj) != required or obj["metric"] not in METRICS:
                 raise GraphError(
                     "invalid_selection", "Expected an annual financial metric and year"
                 )
@@ -79,6 +88,16 @@ class Node:
                 raise GraphError("invalid_period", "Expected a fiscal year")
             return cls(**obj)
         fields = {"id", "op", "inputs"}
+        if paired and op not in ("report", *CHANGES):
+            raise GraphError("unsupported_operation", "Unsupported paired operation")
+        if (
+            paired
+            and op in ("absolute_difference", "relative_growth", "percentage_points")
+            and "direction" in obj
+        ):
+            fields.add("direction")
+            if obj["direction"] not in ("higher", "lower"):
+                raise GraphError("invalid_direction", "Expected a higher or lower premise")
         if op not in (*CHANGES, "rank", "ratio", "compare", "filter") and not (
             allow_report and op == "report"
         ):
@@ -226,44 +245,50 @@ class Composition:
     def parse(cls, obj) -> Composition:
         fields = {"version", "tickers", "currency", "nodes", "output"}
         version = obj.get("version") if isinstance(obj, dict) else None
-        if version == RESEARCH_VERSION:
+        if version in (RESEARCH_VERSION, PAIRED_VERSION):
             fields.add("coverage_policy")
             if obj.get("coverage_policy") != "complete":
                 raise GraphError("invalid_schema", "Reports require complete coverage")
-        if version not in (VERSION, RESEARCH_VERSION) or set(obj) != fields:
+        if version not in (VERSION, RESEARCH_VERSION, PAIRED_VERSION) or set(obj) != fields:
             raise GraphError("invalid_schema", "Expected a supported composition request")
         tickers = obj["tickers"]
-        if (
-            not isinstance(tickers, list)
-            or not 1 <= len(tickers) <= 10
-            or not all(
-                isinstance(t, str)
-                and TICKER.fullmatch(t)
-                and _redact(t) == t
-                and not t.startswith("SK-")
-                for t in tickers
-            )
-            or len(set(tickers)) != len(tickers)
-        ):
+        if not isinstance(tickers, list) or not 1 <= len(tickers) <= 10:
+            raise GraphError("invalid_universe", "Declare one to ten distinct ticker symbols")
+        try:
+            tickers = [normalize_ticker(t) for t in tickers]
+        except AnalysisError as exc:
+            raise GraphError("invalid_universe", "Invalid ticker") from exc
+        if any(_redact(t) != t for t in tickers) or len(set(tickers)) != len(tickers):
             raise GraphError("invalid_universe", "Declare one to ten distinct ticker symbols")
         currency = obj["currency"]
-        if not isinstance(currency, str) or not re.fullmatch("[A-Z]{3}", currency):
+        if not (version == PAIRED_VERSION and currency == "reported") and (
+            not isinstance(currency, str) or not re.fullmatch("[A-Z]{3}", currency)
+        ):
             raise GraphError("invalid_currency", "Declare a three-letter reporting currency")
         nodes = obj["nodes"]
         if not isinstance(nodes, list) or not 1 <= len(nodes) <= MAX_NODES:
             raise GraphError("graph_size", "Specify one to sixteen operations")
         if not _identifier(obj["output"]):
             raise GraphError("invalid_output", "Specify one output operation")
-        parsed = tuple(Node.parse(n, allow_report=version == RESEARCH_VERSION) for n in nodes)
+        parsed = tuple(
+            Node.parse(n, allow_report=version != VERSION, paired=version == PAIRED_VERSION)
+            for n in nodes
+        )
         graph = cls(tuple(tickers), currency, parsed, obj["output"], version)
         graph.schedule()
-        if len(graph.years) > 5 or len(graph.years) * len(tickers) > 32:
+        if len(graph.years) > 5 or len(graph.selections) > 32:
             raise GraphError("graph_size", "Limit scope to five years and 32 issuer-years")
         return graph
 
     @property
     def years(self):
         return tuple(sorted({n.year for n in self.nodes if n.op == "select"}))
+
+    @property
+    def selections(self):
+        if self.version == PAIRED_VERSION:
+            return tuple((n.ticker, n.year) for n in self.nodes if n.op == "select")
+        return tuple((ticker, year) for ticker in self.tickers for year in self.years)
 
     def to_dict(self):
         if (
@@ -274,7 +299,7 @@ class Composition:
             raise GraphError("invalid_schema", "Use Composition.parse to load a JSON request")
         return {
             "version": self.version,
-            **({"coverage_policy": "complete"} if self.version == RESEARCH_VERSION else {}),
+            **({"coverage_policy": "complete"} if self.version != VERSION else {}),
             "tickers": list(self.tickers),
             "currency": self.currency,
             "nodes": [n.to_dict() for n in self.nodes],
@@ -311,8 +336,42 @@ class Composition:
             raise GraphError("unreachable_node", "All operations must contribute to the output")
         for key in depths:
             node = index[key]
-            types[key] = _signature(node, [types[p] for p in node.inputs], self.currency)
+            args = [types[p] for p in node.inputs]
+            if self.version == PAIRED_VERSION and key == self.output:
+                types[key] = self._paired_type(node, [index[p] for p in node.inputs], args)
+            else:
+                if self.version == PAIRED_VERSION and node.op != "select":
+                    raise GraphError(
+                        "invalid_inputs", "Paired inputs must be individual selections"
+                    )
+                types[key] = _signature(node, args, self.currency)
         return [(index[key], series) for key, series in types.items()]
+
+    def _paired_type(self, root, leaves, args):
+        """A closed scalar reduction over explicitly identified issuer-period cells."""
+        if len(leaves) < 2 or len(set(self.selections)) != len(leaves):
+            raise GraphError("invalid_inputs", "Specify distinct issuer-period operands")
+        if set(self.tickers) != {leaf.ticker for leaf in leaves}:
+            raise GraphError(
+                "invalid_universe", "Operands must cover exactly the declared universe"
+            )
+        if len({s.measure for s in args}) != 1:
+            raise GraphError("incompatible_context", "Compare one financial measure at a time")
+        left = args[0]
+        years = tuple(leaf.year for leaf in leaves)
+        if root.op == "report":
+            return Series("pairs", left.unit, left.measure, left.context, years)
+        if leaves[0].ticker == leaves[1].ticker and abs(years[0] - years[1]) != 1:
+            raise GraphError("incompatible_period", "Changes require consecutive fiscal years")
+        if root.op == "relative_growth":
+            kind, unit = "percentage", "percent"
+        elif root.op == "percentage_points" and left.kind == "percentage":
+            kind, unit = "percentage_points", "pp"
+        elif root.op in ("difference", "absolute_difference") and left.kind == "amount":
+            kind, unit = left.kind, left.unit
+        else:
+            raise GraphError("incompatible_unit", "Use percentage points for percentage gaps")
+        return Series(kind, unit, root.op + " in " + left.measure, left.context, years)
 
 
 def report(
@@ -364,8 +423,21 @@ def report(
     return Composition.parse(graph.to_dict())
 
 
-def interpret(text: str) -> Composition:
+def interpret(text: str, *, legacy=False, rc2=False) -> Composition:
     """Resolve only the bounded research grammar, independent of coverage or answers."""
+    if not legacy and isinstance(text, str) and len(text) <= 512 and (issue := fact_issue(text)):
+        raise GraphError(*issue)
+    if not legacy and not rc2 and isinstance(text, str):
+        from financial_evidence_engine.interpretation import monetary_reference
+
+        if monetary_reference(text):
+            raise GraphError(
+                "unsupported_question", "Price adjustment requires a separate price index"
+            )
+    if not legacy and paired_question(text):
+        from financial_evidence_engine.interpretation import parse_pair
+
+        return parse_pair(text, rc2=rc2)
     try:
         return parse_question(text)
     except GraphError as exc:
@@ -373,7 +445,7 @@ def interpret(text: str) -> Composition:
             raise
     from financial_evidence_engine.interpretation import parse_research
 
-    return parse_research(text)
+    return parse_research(text, legacy=legacy)
 
 
 def is_composed_question(text) -> bool:
@@ -382,7 +454,8 @@ def is_composed_question(text) -> bool:
     # Reserve the original rank/filter entry points and explicit research formulations.
     # A normal single-metric analyst question without a currency retains its v1 path.
     return bool(
-        re.match(r"\s*(?:please\s+)?(?:rank|sort|order|filter|screen|track|trend)\b", text, re.I)
+        paired_question(text)
+        or re.match(r"\s*(?:please\s+)?(?:rank|sort|order|filter|screen|track|trend)\b", text, re.I)
         or re.search(r"\btrends?\b", text, re.I)
         or re.search(
             r"(?:\b(?:in|using|currency)\s+[A-Z]{3}\b|\bUSD\b|\([A-Z]{3}\))\s*[.?]?\s*$", text
@@ -479,8 +552,13 @@ def _scope(plan, observations):
             other = by_cik.setdefault(ids[0], ticker)
             if other != ticker:
                 errors[ticker] = errors[other] = "identity_conflict"
-        if any(o["currency"] != plan.currency for o in eligible):
+        if plan.currency != "reported" and any(o["currency"] != plan.currency for o in eligible):
             errors[ticker] = "unit_conflict"
+    if (
+        plan.currency == "reported"
+        and len({o["currency"] for o in observations if not o["exclusions"]}) > 1
+    ):
+        errors.update(dict.fromkeys(plan.tickers, "unit_conflict"))
     return issuers, errors
 
 
@@ -627,14 +705,115 @@ def _rank(rows, direction):
     return order
 
 
+def _paired_change(root, cells, claims, basis):
+    """Preserve the order of the question. The second operand is the relative base."""
+    refs = [cell["claims"][0] for cell in cells]
+    a, b = (claims[i]["measurement"] for i in refs)
+    if a["cik"] == b["cik"]:
+        current, previous = sorted(cells, key=lambda c: c["fiscal_year"], reverse=True)
+        if issue := _period_check(current, previous, claims):
+            return {"error": issue}
+    if any(f["concept"] != b["facts"][k]["concept"] for k, f in a["facts"].items()):
+        return {"error": "incompatible_concept"}
+    left, right = (Decimal(cell["value"]) for cell in cells)
+    if (root.direction == "higher" and left <= right) or (
+        root.direction == "lower" and left >= right
+    ):
+        return {"error": "false_premise"}
+    computed = _change(root.op, left, right, basis["kind"], basis["unit"])
+    if "error" not in computed:
+        computed["claims"] = refs
+        if root.direction and root.op != "absolute_difference":
+            computed["signed_value"] = computed["value"]
+            computed["value"] = format(Decimal(computed["value"]).copy_abs(), "f")
+    return computed
+
+
+def _reduce_pairs(root, series, nodes, claims, failures):
+    """Finish an explicitly scoped graph without forming issuer × period combinations."""
+    cells, labels = [], []
+    for ref in root.inputs:
+        node = nodes[ref]
+        symbol, year = node["ticker"], node["year"]
+        labels.append(f"{symbol} FY{year}")
+        cells.append({"ticker": symbol, "fiscal_year": year, **node["rows"][symbol]})
+    covered = [label for label, cell in zip(labels, cells, strict=True) if "error" not in cell]
+    complete = len(covered) == len(cells)
+    status = "complete" if complete else "partial" if covered else "unavailable"
+    unit = series.unit
+    if root.op == "report":
+        rows = dict(zip(labels, cells, strict=True))
+        formula = "Report only the ordered issuer-year selections"
+    else:
+        formula = {
+            "absolute_difference": "abs(first − second)",
+            "difference": "first − second",
+            "percentage_points": "first percent − second percent",
+            "relative_growth": "(first − second) ÷ positive second × 100",
+        }[root.op]
+        if root.direction:
+            formula += f" · magnitude only if first is {root.direction}"
+        key = " vs ".join(labels)
+        if complete:
+            computed = _paired_change(root, cells, claims, nodes[root.inputs[0]]["type"])
+            if "error" in computed:
+                failures.append({"node": root.id, "ticker": key, "code": computed["error"]})
+                status = "unavailable"
+        else:
+            computed = {"error": "dependency_failed"}
+        rows = {key: {"label": key, **computed}}
+    nodes[root.id] = {
+        **root.to_dict(),
+        "type": series.to_dict(),
+        "formula": formula,
+        "status": status,
+        "rows": rows,
+    }
+    result = {"unit": unit, "rows": list(rows.values())} if status == "complete" else None
+    answer = ""
+    citations = []
+    if result:
+        subject = series.measure.replace("_", " ")
+        if root.direction:
+            subject += f" ({root.direction})"
+        answer = " ".join(
+            f"{label} {subject}: {row['value']} {unit}." for label, row in rows.items()
+        )
+        citations = [
+            _citation(claims[cell["claims"][0]]["measurement"], ref)
+            for cell, ref in zip(cells, root.inputs, strict=True)
+        ]
+    else:
+        answer = "Comparison withheld. " + ", ".join(f["code"].replace("_", " ") for f in failures)
+    return {
+        "status": "success" if result else "abstained",
+        "coverage": status,
+        "termination_reason": "completed" if result else failures[0]["code"],
+        "covered": covered,
+        "failures": failures,
+        "result": result,
+        "answer": answer,
+        "citations": citations,
+        "comparison_evidence": [],
+    }
+
+
 def evaluate(db, plan: Composition, observations, as_of, observed_only):
     """Build typed result rows and attach each selected value to its annual proof."""
     issuers, errors = _scope(plan, observations)
+    if plan.currency == "reported":
+        currencies = {o["currency"] for o in observations if not o["exclusions"]}
+        if len(currencies) == 1:
+            plan = replace(plan, currency=currencies.pop())
     selections, leaves = {}, {}
     nodes, claims, failures = {}, [], []
     for node, series in plan.schedule():
+        if plan.version == PAIRED_VERSION and node.id == plan.output:
+            final = _reduce_pairs(node, series, nodes, claims, failures)
+            return issuers, _proof_graph(plan, nodes, claims), final
         rows = {}
-        for ticker in plan.tickers:
+        scope = (node.ticker,) if node.ticker else plan.tickers
+        for ticker in scope:
             if node.op == "select":
                 key = (ticker, node.year)
                 if key not in selections:
@@ -654,11 +833,7 @@ def evaluate(db, plan: Composition, observations, as_of, observed_only):
                 failures.append({"node": node.id, "ticker": ticker, "code": cell["error"]})
         available = sum("error" not in cell for cell in rows.values())
         status = (
-            "complete"
-            if available == len(plan.tickers)
-            else "partial"
-            if available
-            else "unavailable"
+            "complete" if available == len(scope) else "partial" if available else "unavailable"
         )
         formula = {
             "select": "annual measurement from original 10-K",
@@ -686,16 +861,6 @@ def evaluate(db, plan: Composition, observations, as_of, observed_only):
     complete = root["status"] == "complete"
     covered = [ticker for ticker in plan.tickers if "error" not in rows[ticker]]
     order = _rank(rows, root["direction"]) if root["op"] == "rank" and complete else covered
-    proof = seal(
-        {
-            "format": plan.version,
-            "arithmetic": ARITHMETIC,
-            "root": plan.output,
-            "order": list(nodes),
-            "nodes": nodes,
-            "claims": claims,
-        }
-    )
     # A partial series may be inspected, never presented as a complete universe result.
     result = None
     if complete:
@@ -713,4 +878,17 @@ def evaluate(db, plan: Composition, observations, as_of, observed_only):
         "failures": failures,
         "result": result,
     }
-    return issuers, proof, final
+    return issuers, _proof_graph(plan, nodes, claims), final
+
+
+def _proof_graph(plan, nodes, claims):
+    return seal(
+        {
+            "format": plan.version,
+            "arithmetic": ARITHMETIC,
+            "root": plan.output,
+            "order": list(nodes),
+            "nodes": nodes,
+            "claims": claims,
+        }
+    )

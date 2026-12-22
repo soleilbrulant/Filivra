@@ -2,6 +2,21 @@
 
 For the credential-free six-filing workspace, start with [the quickstart](../README.md#quickstart). These commands cover separate, optional operations. Several examples assume a larger local store or a pre-existing model.
 
+## Structured ticker input
+
+After the [demo restore](../README.md#execute-a-graph-from-the-cli), run
+
+```sh
+printf '%s\n' '{"operation":"report","metric":"revenue","tickers":["AAPL"],"years":[2024]}' > evidence/demo/request.json
+fee execute --plan evidence/demo/request.json --db evidence/demo/research.duckdb \
+  --as-of 2025-06-01T00:00:00Z --output evidence/demo/single.zip
+```
+
+The plan binds tickers directly, including `JAN` and `OR`. A syntactically
+valid symbol still needs eligible local evidence. Natural-language reserved
+words remain restricted. See [cache recovery](cache-recovery.md) and
+[experiment identity](fingerprints.md).
+
 ## Install on a clean machine
 
 Use Python 3.12 or newer with IANA timezone data. The core installation requires

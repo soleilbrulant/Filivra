@@ -377,13 +377,16 @@ def captured_at(item: dict) -> datetime:
 
 
 def candidates(db, ticker, fiscal_year):
-    """The complete issuer-period candidate set, before either clock filter."""
+    """Cross-check the materialized scope against the recorded query before filtering."""
     return db.execute(
         """SELECT b.id,b.path,b.query_json,b.result_sha256,f.available_from,f.accession
-           FROM bundles b JOIN ticker_observations t ON t.bundle_id=b.id
-           JOIN filings f ON f.bundle_id=b.id JOIN reporting_periods p ON p.bundle_id=b.id
-           WHERE t.ticker=? AND p.fiscal_year=? ORDER BY b.id""",
-        [ticker.upper(), fiscal_year],
+           FROM bundles b LEFT JOIN ticker_observations t ON t.bundle_id=b.id
+           LEFT JOIN filings f ON f.bundle_id=b.id LEFT JOIN reporting_periods p ON p.bundle_id=b.id
+           WHERE (t.ticker=? AND p.fiscal_year=?)
+              OR (upper(json_extract_string(try_cast(b.query_json AS JSON), 'ticker'))=?
+                  AND json_extract_string(try_cast(b.query_json AS JSON), 'fiscal_year')=?)
+           ORDER BY b.id""",
+        [ticker.upper(), fiscal_year, ticker.upper(), str(fiscal_year)],
     ).fetchall()
 
 
@@ -396,7 +399,7 @@ def annual(
     *,
     observed_only: bool = False,
 ) -> AnnualEvidence:
-    """Rehash every eligible observation and compare all overlapping facts before use."""
+    """Verify candidate metadata before trusting eligibility, then compare eligible facts."""
     cutoff = timestamp(as_of)
     if (
         not isinstance(ticker, str)
@@ -405,19 +408,33 @@ def annual(
     ):
         raise AnalysisError("Invalid company or fiscal year")
     rows = candidates(db, ticker, fiscal_year)
-    selected, signatures, identities, captured = {}, {}, set(), {}
+    selected, captured = {}, {}
     for key, path, saved_query, digest, boundary, number in rows:
+        item = _validated(db, key, Path(path), saved_query, digest)
         if timestamp(boundary) > cutoff or accession is not None and number != accession:
             continue
-        item = _validated(db, key, Path(path), saved_query, digest)
         captured[key] = captured_at(item)
         if observed_only and captured[key] > cutoff:
             continue
+        selected[key] = item
+    if not selected:
+        raise Unavailable("No available evidence for ticker/fiscal year/accession/cutoff")
+    check_annual_compatibility(selected.values())
+    # Use the first complete observation, breaking equal retrieval times by manifest
+    # digest. Rebuilding the database in a different order must preserve citations.
+    ordered = sorted(selected, key=lambda key: (captured[key], key))
+    return AnnualEvidence({k: selected[k] for k in ordered}, cutoff.isoformat(), observed_only)
+
+
+def check_annual_compatibility(items):
+    """One eligibility-independent check for stored and proposed issuer-year observations."""
+    signatures, identities = {}, set()
+    for item in items:
         filing = item["filing"]
         identities.add(
             (
                 item["company"]["cik"],
-                number,
+                filing["accession"],
                 item["period"]["start"],
                 filing["report_date"],
                 filing["filed"],
@@ -437,13 +454,6 @@ def annual(
             )
             if signatures.setdefault(metric, signature) != signature:
                 raise AnalysisError("Conflicting fact observations across snapshots")
-        selected[key] = item
-    if not selected:
-        raise Unavailable("No available evidence for ticker/fiscal year/accession/cutoff")
-    # Use the first complete observation, breaking equal retrieval times by manifest
-    # digest. Rebuilding the database in a different order must preserve citations.
-    ordered = sorted(selected, key=lambda key: (captured[key], key))
-    return AnnualEvidence({k: selected[k] for k in ordered}, cutoff.isoformat(), observed_only)
 
 
 def query(

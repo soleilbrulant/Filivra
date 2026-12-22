@@ -1,5 +1,26 @@
 # Filivra work queue
 
+## Stable 1.0.0
+
+Publication approved for bounded offline research with human scope review.
+
+## RC3 · historical checkpoint
+
+- Full-string analyst grammar, explicit replay of RC2 decisions and conflict checks across narrow and complete selections integrated.
+- Generated controls, replacement freeze, independent follow-up and installed regression gate complete. See [RC3 acceptance](docs/rc3-acceptance.md).
+- Review completed for the declared scope. Preserve RC2 scores, the valid same-year refusal in the follow-up and the original tag.
+
+## Corrective candidate 1.0.0rc2 · 2026-12-22 IST
+
+Branch `corrective/financial-intent-and-evidence` starts at `v1.0.0rc1` (`f70990a`).
+Retain the published tag. Review and acceptance precede stable promotion.
+
+- Integrated typed single-metric requests, ordered comparisons, premise and unit checks,
+  legacy replay labels, stricter candidate integrity checks, offline recovery and package fingerprints.
+- Targeted checks passed for the original three prompts and the workbench at 1440 px.
+- Frozen trial complete. Retain all misses. No training or live retrieval.
+- Local regression passed. See [RC2 checks](docs/corrective-acceptance.md). Independent final review and stable approval remain open.
+
 Last checkpoint 2026-12-19 IST. **1.0.0rc1 passed the local release gate.**
 See [the consolidated acceptance report](docs/release-acceptance.md),
 [review instructions](REVIEW.md) and [validation log](PROGRESS.md).

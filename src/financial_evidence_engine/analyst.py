@@ -25,6 +25,7 @@ from financial_evidence_engine.planning import (
     CALCULATED,
     FACT_METRICS,
     INLINE_CUTOFF,
+    INTENT_POLICY,
     OPERATIONS,
     TICKER,
     TOOL_SCHEMAS,
@@ -37,6 +38,8 @@ from financial_evidence_engine.planning import (
     ScriptedModel,
     ToolCall,
     bind_companies,
+    intent_issue,
+    paired_question,
     retained_fields,
     review_proposal,
     tickers_in,
@@ -340,7 +343,9 @@ def _render(rows: list[tuple[str, dict]], operation: str) -> dict:
     }
 
 
-def _finish(response: ModelResponse, results: dict, question: str) -> dict:
+def _finish(
+    response: ModelResponse, results: dict, question: str | Plan, *, legacy=False, rc2=False
+) -> dict:
     successful, failed = [], []
     for key, content in results.items():
         if not content["ok"]:
@@ -361,7 +366,11 @@ def _finish(response: ModelResponse, results: dict, question: str) -> dict:
         )
         if failed:
             message = "Evidence unavailable for the requested companies, years and cutoff."
-        elif INLINE_CUTOFF.search(question):
+        elif (
+            not legacy and isinstance(question, str) and (issue := intent_issue(question, rc2=rc2))
+        ):
+            message = issue[1]
+        elif isinstance(question, str) and INLINE_CUTOFF.search(question):
             message = (
                 "Set the information cutoff separately in the dashboard or with --as-of. "
                 "Use only fiscal years in the question."
@@ -381,8 +390,10 @@ def _finish(response: ModelResponse, results: dict, question: str) -> dict:
     if not successful or not (response.operation or response.claims):
         raise AnalysisError("Unsupported numerical claim")
     operation = response.operation or "report"
-    if re.search(r"\b(?:USD|dollars?)\b", question, re.I) and any(
-        f["unit"] != "USD" for _, row in successful for f in row["facts"].values()
+    if (
+        isinstance(question, str)
+        and re.search(r"\b(?:USD|dollars?)\b", question, re.I)
+        and any(f["unit"] != "USD" for _, row in successful for f in row["facts"].values())
     ):
         raise AnalysisError("Requested currency differs from the evidence")
     expected = _render(successful, operation)
@@ -402,7 +413,7 @@ def _finish(response: ModelResponse, results: dict, question: str) -> dict:
         tuple(dict.fromkeys(row["fiscal_year"] for _, row in successful)),
     )
     if len(successful) != len(plan.tickers) * len(plan.years) or not plan.matching_tickers(
-        question
+        question, legacy=legacy, rc2=rc2
     ):
         raise AnalysisError("Financial result does not match question scope")
     return expected
@@ -605,7 +616,7 @@ class RunState:
 
 
 def run_agent(
-    question: str,
+    question: str | Plan,
     db_path: Path,
     *,
     as_of: str,
@@ -619,18 +630,29 @@ def run_agent(
 
     timestamp(as_of)
     budget.validate()
-    if not isinstance(question, str) or not question.strip() or len(question) > 2000:
+    structured = isinstance(question, Plan)
+    if structured:
+        if model is not None or interactive:
+            raise AnalysisError("A structured request already supplies its operation")
+        question = question.structured()
+    label = question.caption() if structured else question
+    if not isinstance(label, str) or not label.strip() or len(label) > 2000:
         raise AnalysisError("Invalid question")
-    question = _redact(question)
+    if not structured:
+        question = label = _redact(question)
     model = model or ScriptedModel()
     state = RunState(as_of, budget)
-    messages = [{"role": "user", "content": question}, {"role": "config", "content": as_of}]
+    messages = [{"role": "user", "content": label}, {"role": "config", "content": as_of}]
     if interactive:
         messages[1]["interactive"] = True
     run_id = uuid4().hex
     try:
         for turn in range(1, budget.max_model_turns + 1):
-            response = state.generate(model, messages)
+            if structured:
+                response = question.response(question, as_of)
+                state.validate(response)
+            else:
+                response = state.generate(model, messages)
             if response.answer is not None:
                 _finish(response, state.results, question)  # Do not log invalid free-form text.
             state.events.append(
@@ -692,14 +714,16 @@ def run_agent(
     trace = seal(
         {
             "version": 2,
+            "intent_policy": INTENT_POLICY,
+            **({"structured_request": question.to_dict()} if structured else {}),
             "interactive": interactive,
             "scope_supplied": interactive and isinstance(model, (AppleModel, HTTPModel)),
             "observed_only": observed_only,
             "run_id": run_id,
-            "question": question,
+            "question": label,
             "as_of": as_of,
-            "provider": name,
-            "kind": getattr(model, "kind", "custom"),
+            "provider": "structured-request" if structured else name,
+            "kind": "reference" if structured else getattr(model, "kind", "custom"),
             "budget": asdict(budget),
             "tool_schemas": TOOL_SCHEMAS,
             "events": state.events,
@@ -716,6 +740,19 @@ def interactive_run(question: str, db_path: Path, *, peers=None, **options):
     if not isinstance(question, str) or not question.strip() or len(question) > 2000:
         raise AnalysisError("Invalid question")
     original = _redact(question)
+    if paired_question(original) and (
+        options.get("model") is None or type(options["model"]) is ScriptedModel
+    ):
+        from financial_evidence_engine.execution import _composed_record
+
+        options.get("budget", Budget()).validate()
+        # Workspace peers are defaults for implicit rankings. A pair is self-contained.
+        with connect(db_path, read_only=True) as db:
+            record = _composed_record(
+                db, original, options["as_of"], options.get("observed_only", False)
+            )
+        trace = record["trajectory"]
+        return {**trace["final"], "run_id": trace["run_id"]}, trace
     with connect(db_path, read_only=True) as db:
         companies = db.execute("""SELECT DISTINCT t.ticker,t.cik,c.name
         FROM ticker_observations t JOIN companies c USING(cik) ORDER BY t.ticker""").fetchall()

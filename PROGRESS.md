@@ -1,5 +1,80 @@
 # Progress
 
+## 1.0.0 · 22 December 2026
+
+Approved for bounded offline research with human scope review. All 38 RC3 runtime files matched the final freeze before versioning. Only the package version changes in the runtime. Retain prior evaluation records as historical results.
+
+## RC3 final local gate (historical)
+
+Installed regression passed 707 with two historical private-trace skips. Frontend passed 13/13.
+Directory, financial, corruption, history and transfer gates passed on the replacement freeze.
+See [acceptance](docs/rc3-acceptance.md) and [independent review](experiments/review-rc3.md).
+This candidate remains for human scope review. Do not merge or tag automatically.
+
+## RC3 replacement freeze · 22 December 2026
+
+The first freeze is superseded. Independent review identified an unscored
+ambiguous sales-between-issuers request. Require comparison semantics before
+consuming a bridge and reserve fiscal range markers for periods. The first
+full run also found an invalid timing equality in a new test. Validate latency
+independently of deterministic fields. Five targeted checks then passed.
+Final runtime pin `3d072269c80c33208859255805c35201651ad7cca174f26e7f3e558d09f991ac`.
+A fresh [review](experiments/review-rc3.md) accepted four of five positives
+and withheld all five negatives. No further language tuning. Three RC1 and
+four RC2 controls matched their original records with historical scope labels.
+
+## RC3 runtime freeze
+
+14 corrective tests passed after the paired-operand check. Both mixed-coverage insertion orders rejected conflicts.
+38 runtime files frozen at `b3e0f2814e730466d2b58d124a9d3c36fdfc43829605869ea44deadc195aedf5`
+before the separate review. Preserve the earlier 76 cases without rescoring.
+
+## RC3 integration
+
+Started at 072adc9. Retained four RC2 controls including both incorrect answers for historical replay.
+The first analyst, provider, portable, corrective, cache and training regression subset passed 213 tests.
+No live data acquisition, training or model reruns. Storage checks use temporary fixture databases.
+
+## RC2 integration gate
+
+702 Python tests passed with two private-trace skips after limiting pytest's
+temporary directory retention. Chrome passed at 390 and 1440 pixels.
+See [candidate validation](docs/corrective-acceptance.md) and the
+[transfer checks](docs/publication.md). Keep the candidate unmerged pending review.
+
+## RC2 validation · 22 December 2026
+
+The 38-file freeze matched `f1cf36cc61404a529a1dadad7898f08aaab1f332ce70234eed9ade14318ae318`.
+The independent [trial](experiments/corrective-v1/results.json) ran once.
+39 verified answers, one incorrect refusal and no incorrect acceptance in 76 cases.
+Only 25/36 failure reasons matched. No subsequent runtime changes.
+Ten published examples replayed offline. Three local RC1 mistakes replayed
+exactly and revalidated with `legacy_recorded_scope_only`. All 13 UI tests passed.
+
+## 2026-12-22 IST · Corrective integration
+
+The three reported questions now produce a USD 145,913,000,000 difference, exactly the
+two specified issuer-year observations, and a refusal to assume a net loss. The initial
+12 corrective tests and the 73-test cache, clock and ticker gate passed. The first Chrome
+run at 1440 px exercised the real workbench, both comparisons, filings, refusal, export,
+reproduction and revalidation. A 154-test integration pass exposed over-broad growth
+interval rejection and a new rerun test that invoked the parser before checking reserved
+words. Both were repaired and the 12 targeted checks passed. The next focused run passed 50 tests.
+
+Independent pre-freeze probes found US geographic restrictions, growth intervals, dollar
+requests for percentage measures, punctuation, and corrupt normalized rows that could
+hide conflicts. The branch now checks these cases. All three locally retained examples
+of the original rc1 mistakes reproduced under their recorded policy. Scoring followed the runtime freeze. No model training, SEC retrieval, stable tag or merge.
+
+## Corrective branch · 2026-12-21
+
+Recovered the branch based on the public 147-file tree. The independent evaluator froze 76 cases before implementation
+(`95aeae2ee9bc84c061d271f69f9d634f9c47af3afcb30f9eedab761f8a4df751`).
+The initial targeted portable, provider, analyst, composition and history gate passed 252 tests.
+The first directory pass covered 10,338 symbols and 7,953 CIKs. A local Apple revenue-only capture
+recovered all eight FY2024 metrics with network access blocked. These are preliminary checks.
+The comparison graph, integration and independent acceptance remain open. No stable tag.
+
 ## Current release candidate · 1.0.0rc1 · 2026-12-19 IST
 
 [Consolidated local acceptance](docs/release-acceptance.md) ·

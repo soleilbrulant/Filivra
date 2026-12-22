@@ -1,5 +1,7 @@
 # Filivra · 1.0.0rc1 release acceptance
 
+Historical RC1 report. See [RC2 acceptance](corrective-acceptance.md) for the corrective candidate.
+
 **19 December 2026 · Local release candidate accepted.** The source kit,
 application wheel and independent reviewer kit carry the confirmed MIT credit
 `Copyright (c) 2026 Shashwat Verma`. The grant covers original code and
