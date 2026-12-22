@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0rc3 · Corrective candidate
+
+- Require a complete annual question form before accepting an analyst plan.
+  Preserve independent issuer lists and distinguish monetary bases from fiscal years.
+- Require explicit paired operands. Reproduce historical RC2 decisions with the original policy.
+- Recheck distinct selected captures on complete multi-bundle workspace loads.
+  Preserve the existing limitations on coordinated metadata alteration.
+- Retain the RC2 measurements and add a [separate review](experiments/review-rc3.md).
+
 ## 1.0.0rc2 · 22 December 2026
 
 - Preserve issuer-year pairs and direction. Distinguish differences, relative

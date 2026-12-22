@@ -26,6 +26,7 @@ from financial_evidence_engine.execution import (
     INTENT_ENGINE,
     MAX_BUNDLES,
     PAIRED_FORMAT,
+    RC2_ENGINE,
     RESEARCH_ENGINE,
     RESEARCH_FORMAT,
     _evaluate,
@@ -224,6 +225,8 @@ def _record(data):
         (record["format"], record["engine"])
         not in (
             (FORMAT, ENGINE),
+            (FORMAT, RC2_ENGINE),
+            (PAIRED_FORMAT, RC2_ENGINE),
             (FORMAT, INTENT_ENGINE),
             (PAIRED_FORMAT, INTENT_ENGINE),
             (COMPOSED_FORMAT, COMPOSED_ENGINE),
@@ -348,7 +351,9 @@ def revalidate(
     before = record["observations"]
     report = {
         "historical": "pass",
-        "scope_check": record["verification"].get("scope_check", "legacy_recorded_scope_only"),
+        "scope_check": "legacy_recorded_scope_only"
+        if record["engine"] == RC2_ENGINE
+        else record["verification"].get("scope_check", "legacy_recorded_scope_only"),
         "execution_sha256": record["sha256"],
         "original": _values(record["proof"]),
         "as_of": record["request"]["as_of"],
@@ -465,6 +470,7 @@ def rerun(
 def _revalidate_composition(record, db_path):
     previous = record["trajectory"]["final"]
     report = {
+        **({"scope_check": "legacy_recorded_scope_only"} if record["engine"] == RC2_ENGINE else {}),
         "historical": "pass",
         "execution_sha256": record["sha256"],
         "as_of": record["request"]["as_of"],

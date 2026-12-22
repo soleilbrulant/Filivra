@@ -1,5 +1,36 @@
 # Progress
 
+## RC3 final local gate
+
+Installed regression passed 707 with two historical private-trace skips. Frontend passed 13/13.
+Directory, financial, corruption, history and transfer gates passed on the replacement freeze.
+See [acceptance](docs/rc3-acceptance.md) and [independent review](experiments/review-rc3.md).
+This candidate remains for human scope review. Do not merge or tag automatically.
+
+## RC3 replacement freeze · 22 December 2026
+
+The first freeze is superseded. Independent review identified an unscored
+ambiguous sales-between-issuers request. Require comparison semantics before
+consuming a bridge and reserve fiscal range markers for periods. The first
+full run also found an invalid timing equality in a new test. Validate latency
+independently of deterministic fields. Five targeted checks then passed.
+Final runtime pin `3d072269c80c33208859255805c35201651ad7cca174f26e7f3e558d09f991ac`.
+A fresh [review](experiments/review-rc3.md) accepted four of five positives
+and withheld all five negatives. No further language tuning. Three RC1 and
+four RC2 controls matched their original records with historical scope labels.
+
+## RC3 runtime freeze
+
+14 corrective tests passed after the paired-operand check. Both mixed-coverage insertion orders rejected conflicts.
+38 runtime files frozen at `b3e0f2814e730466d2b58d124a9d3c36fdfc43829605869ea44deadc195aedf5`
+before the separate review. Preserve the earlier 76 cases without rescoring.
+
+## RC3 integration
+
+Started at 072adc9. Retained four RC2 controls including both incorrect answers for historical replay.
+The first analyst, provider, portable, corrective, cache and training regression subset passed 213 tests.
+No live data acquisition, training or model reruns. Storage checks use temporary fixture databases.
+
 ## RC2 integration gate
 
 702 Python tests passed with two private-trace skips after limiting pytest's

@@ -1,4 +1,4 @@
-# Independent review guide · Filivra 1.0.0rc2
+# Independent review guide · Filivra 1.0.0rc3
 
 The shortest review starts with one question and one transferred ZIP.
 The longer path checks the original source observations, all four execution
@@ -10,8 +10,8 @@ weights are required for any check below.
 
 | Distribution | Contents |
 | --- | --- |
-| `Filivra-1.0.0rc2-source.zip` | GitHub source tree, tests, documentation, reference calculations, research summaries, published planner scores and ten portable executions |
-| `Filivra-1.0.0rc2-review.zip` | Same public source plus the MIT-declared application wheel |
+| `Filivra-1.0.0rc3-source.zip` | GitHub source tree, tests, documentation, reference calculations, research summaries, published planner scores and ten portable executions |
+| `Filivra-1.0.0rc3-review.zip` | Same public source plus the MIT-declared application wheel |
 | Release directory | Both ZIPs, `wheelhouse/`, ten standalone `examples/`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `RELEASE-MANIFEST.json` and `SHA256SUMS` |
 
 The [MIT license](LICENSE) carries the credit `Copyright (c) 2026 Shashwat Verma`.
@@ -22,7 +22,7 @@ Use only the final distribution identified by the published digests.
 Check a separately supplied digest before running any received code. If
 you have the entire release directory, run `shasum -a 256 -c SHA256SUMS`
 there, or `sha256sum -c SHA256SUMS` on Linux. If you received one ZIP,
-compare `shasum -a 256 Filivra-1.0.0rc2-review.zip` with its expected value.
+compare `shasum -a 256 Filivra-1.0.0rc3-review.zip` with its expected value.
 A checksum alongside an untrusted download cannot establish who supplied it.
 
 Extract one verified kit into an unused directory. The following commands
@@ -32,7 +32,7 @@ source-only review. Verify the untouched contents **before** creating any
 environment, cache, database or extra files there.
 
 ```sh
-mkdir ../fee-review && python3.12 -m zipfile -e Filivra-1.0.0rc2-review.zip ../fee-review
+mkdir ../fee-review && python3.12 -m zipfile -e Filivra-1.0.0rc3-review.zip ../fee-review
 cd ../fee-review/Filivra
 python3.12 -ISB experiments/package_release.py --verify .
 ```
@@ -51,7 +51,7 @@ From the extracted reviewer root, with package-index access for dependencies,
 ```sh
 python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install wheelhouse/financial_evidence_engine-1.0.0rc2-py3-none-any.whl
+python -m pip install wheelhouse/financial_evidence_engine-1.0.0rc3-py3-none-any.whl
 python -m pip check
 fee --version
 ```
@@ -67,7 +67,7 @@ access. From the reviewer root on that machine, create a new wheel directory.
 
 ```sh
 python3.12 -m pip wheel --wheel-dir offline-wheels \
-  wheelhouse/financial_evidence_engine-1.0.0rc2-py3-none-any.whl \
+  wheelhouse/financial_evidence_engine-1.0.0rc3-py3-none-any.whl \
   duckdb==1.5.6 httpx==0.29.0 tzdata
 ```
 
@@ -78,7 +78,7 @@ the path to the transferred dependency directory.
 
 ```sh
 python -m pip install --no-index --find-links ../offline-wheels \
-  financial-evidence-engine==1.0.0rc2 duckdb==1.5.6 httpx==0.29.0 tzdata
+  financial-evidence-engine==1.0.0rc3 duckdb==1.5.6 httpx==0.29.0 tzdata
 python -m pip check
 ```
 
@@ -154,10 +154,10 @@ on hardware and cache state. See the [research methodology](docs/research-report
 ```sh
 python -IB experiments/check_tickers.py
 python -IB experiments/check_fingerprints.py
-python -IB experiments/evaluate_semantics.py --check experiments/corrective-v1/results.json
+python -IB experiments/recheck_rc3.py
 ```
 
-The last command replicates the published trial. Its cases are now public.
+The last command repeats the final [RC3 follow-up](experiments/review-rc3.md). Reproduce the earlier 76-case trial only on the RC2 checkout at `072adc90fac1f7fcfd105bda0346cba3c3ec9a9f` with its original wheel and instructions.
 See the [protocol](experiments/corrective-v1/SEMANTIC-PROTOCOL.md) and
 [corrective results](docs/corrective-acceptance.md). Generate a fourth-profile
 record with the README's gap example. The ten archived examples retain their original profiles.
@@ -194,6 +194,6 @@ The base suite needs no optional training packages. Two private-trace checks
 skip in these kits. The public checks for the scripted comparison and the
 pinned planner scores still run.
 
-See [release acceptance](docs/corrective-acceptance.md) for scope and
+See [release acceptance](docs/rc3-acceptance.md) for scope and
 [release verification](docs/publication.md) for the sanitized source
 handoff.

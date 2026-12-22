@@ -423,14 +423,21 @@ def report(
     return Composition.parse(graph.to_dict())
 
 
-def interpret(text: str, *, legacy=False) -> Composition:
+def interpret(text: str, *, legacy=False, rc2=False) -> Composition:
     """Resolve only the bounded research grammar, independent of coverage or answers."""
     if not legacy and isinstance(text, str) and len(text) <= 512 and (issue := fact_issue(text)):
         raise GraphError(*issue)
+    if not legacy and not rc2 and isinstance(text, str):
+        from financial_evidence_engine.interpretation import monetary_reference
+
+        if monetary_reference(text):
+            raise GraphError(
+                "unsupported_question", "Price adjustment requires a separate price index"
+            )
     if not legacy and paired_question(text):
         from financial_evidence_engine.interpretation import parse_pair
 
-        return parse_pair(text)
+        return parse_pair(text, rc2=rc2)
     try:
         return parse_question(text)
     except GraphError as exc:
@@ -438,7 +445,7 @@ def interpret(text: str, *, legacy=False) -> Composition:
             raise
     from financial_evidence_engine.interpretation import parse_research
 
-    return parse_research(text)
+    return parse_research(text, legacy=legacy)
 
 
 def is_composed_question(text) -> bool:

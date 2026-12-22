@@ -43,7 +43,8 @@ TICKER = re.compile(
     r"(?=.{1,15}\Z)(?!.*\b(?:SK-|XOX[BAPRS]-|EYJ[\w-]+\.[\w-]+\.[\w-]+))"
     r"[A-Z0-9]+(?:[.-][A-Z0-9]+)*"
 )
-INTENT_POLICY = "fee-intent-v2"
+RC2_POLICY = "fee-intent-v2"
+INTENT_POLICY = "fee-intent-v3"
 OPERATIONS = ("report", "highest", "lowest", "abstain")
 PLAN_SCHEMA = {
     "type": "object",
@@ -421,8 +422,16 @@ def fact_issue(text: str) -> tuple[str, str] | None:
     return None
 
 
-def intent_issue(text: str) -> tuple[str, str] | None:
+def intent_issue(text: str, *, rc2=False) -> tuple[str, str] | None:
     """Identify constraints a rectangular, one-metric tool plan cannot express."""
+    if not rc2:
+        from financial_evidence_engine.interpretation import monetary_reference
+
+        if monetary_reference(text):
+            return (
+                "unsupported_question",
+                "Inflation or purchasing-power adjustment requires a separate price index.",
+            )
     if INLINE_CUTOFF.search(text):
         return "unsupported_question", (
             "Set the information cutoff separately in the dashboard or with --as-of. "
@@ -479,6 +488,14 @@ def intent_issue(text: str) -> tuple[str, str] | None:
         r"\b(?:highest|lowest|maximum|minimum|largest|smallest|biggest|greatest)\b", text, re.I
     ) and re.search(r"\b(?:how much|how many|difference|than)\b", text, re.I):
         return "ambiguous_request", "Distinguish a ranking from an arithmetic difference."
+    if not rc2:
+        from financial_evidence_engine.interpretation import annual_form
+
+        if not annual_form(text):
+            return "unsupported_question", (
+                "Use one annual metric, one independent issuer list and one fiscal period list. "
+                "Intercompany attribution and unsupported transformations cannot be inferred."
+            )
     return None
 
 
@@ -550,7 +567,7 @@ class Plan:
             ]
         )
 
-    def matching_tickers(self, question: str | Plan, *, legacy=False) -> tuple[str, ...]:
+    def matching_tickers(self, question: str | Plan, *, legacy=False, rc2=False) -> tuple[str, ...]:
         """Return the matched scope, or an empty tuple when the plan is unsupported."""
         if isinstance(question, Plan):
             return self.tickers if self == question.structured() else ()
@@ -561,7 +578,7 @@ class Plan:
             or UNSUPPORTED.search(question)
             or INLINE_CUTOFF.search(question)
             or not legacy
-            and intent_issue(question)
+            and intent_issue(question, rc2=rc2)
         ):
             return ()
         tickers = self.tickers
@@ -587,10 +604,16 @@ class Plan:
         return tickers
 
     def response(
-        self, question: str | Plan, cutoff: str, usage: dict | None = None, *, legacy=False
+        self,
+        question: str | Plan,
+        cutoff: str,
+        usage: dict | None = None,
+        *,
+        legacy=False,
+        rc2=False,
     ) -> ModelResponse:
         """Bind all times in host code. A provider never supplies an as-of argument."""
-        tickers = self.matching_tickers(question, legacy=legacy)
+        tickers = self.matching_tickers(question, legacy=legacy, rc2=rc2)
         if not tickers:
             explicit = self == Plan("abstain", "unsupported", (), ())
             return ModelResponse(
@@ -672,7 +695,7 @@ def parsed_proposal(obj: dict, question: str) -> Plan:
 
 def trace_request(trace: dict) -> str | Plan:
     """Bind a recorded decision to the input type it received."""
-    if "intent_policy" in trace and trace["intent_policy"] != INTENT_POLICY:
+    if "intent_policy" in trace and trace["intent_policy"] not in (RC2_POLICY, INTENT_POLICY):
         raise AnalysisError("Unsupported interpretation policy")
     if "structured_request" in trace:
         plan = Plan.parse(trace["structured_request"]).structured()
@@ -692,7 +715,7 @@ def trace_request(trace: dict) -> str | Plan:
 
 
 def review_proposal(
-    response: ModelResponse, question: str | Plan, cutoff: str, *, legacy=False
+    response: ModelResponse, question: str | Plan, cutoff: str, *, legacy=False, rc2=False
 ) -> dict:
     """Bind the structured provider output to the actual host decision."""
     structured = isinstance(question, Plan)
@@ -701,11 +724,11 @@ def review_proposal(
         if structured
         else parsed_proposal(response.proposal, question)
     )
-    generated = plan.response(question, cutoff, response.usage, legacy=legacy)
+    generated = plan.response(question, cutoff, response.usage, legacy=legacy, rc2=rc2)
     if replace(generated, proposal=response.proposal) != response:
         raise AnalysisError("Model proposal and host decision diverged")
     explicit = question.tickers if structured else tickers_in(question)
-    bound = plan.matching_tickers(question, legacy=legacy)
+    bound = plan.matching_tickers(question, legacy=legacy, rc2=rc2)
     if structured and not bound:
         raise AnalysisError("Proposal differs from the structured request")
     changes = []
@@ -732,10 +755,10 @@ def review_proposal(
     }
 
 
-def requested_plan(text: str, *, legacy=False) -> Plan:
+def requested_plan(text: str, *, legacy=False, rc2=False) -> Plan:
     """The supported question grammar, also used as an independent scope check."""
     metrics = metrics_in(text, legacy=legacy)
-    if len(metrics) != 1 or (not legacy and intent_issue(text)):
+    if len(metrics) != 1 or (not legacy and intent_issue(text, rc2=rc2)):
         return Plan("abstain", "unsupported", (), ())
     plan = Plan(operation_in(text), metrics[0], tuple(tickers_in(text)), tuple(years_in(text)))
     return Plan.parse(plan.to_dict())

@@ -1,5 +1,11 @@
 # Filivra work queue
 
+## RC3 · corrective branch
+
+- Full-string analyst grammar, explicit replay of RC2 decisions and conflict checks across narrow and complete selections integrated.
+- Generated controls, replacement freeze, independent follow-up and installed regression gate complete. See [RC3 acceptance](docs/rc3-acceptance.md).
+- Keep the PR in draft pending human scope review. Preserve RC2 scores, the valid same-year refusal in the follow-up and the original tag.
+
 ## Corrective candidate 1.0.0rc2 · 2026-12-22 IST
 
 Branch `corrective/financial-intent-and-evidence` starts at `v1.0.0rc1` (`f70990a`).

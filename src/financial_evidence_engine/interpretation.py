@@ -20,8 +20,10 @@ from financial_evidence_engine.planning import (
     INLINE_CUTOFF,
     PHRASES,
     QUESTION_WORDS,
+    SYMBOL,
     UNSUPPORTED,
     YEAR,
+    tickers_in,
 )
 
 # Input is bounded and these placeholders cannot occur in a question. Each group
@@ -206,7 +208,7 @@ def _pair_slots(text):
     return frame.removeprefix("please "), tickers, years, metrics[0], currency
 
 
-def _pair_operation(frame, metric):
+def _pair_operation(frame, metric, *, rc2=False):
     """Identify the operation before assigning any operand to a period."""
     direction = None
     kind = None
@@ -242,6 +244,12 @@ def _pair_operation(frame, metric):
         )
         kind = "report"
     if re.search(r"\bbetween\b", body):
+        if not rc2 and not (
+            _GAP.fullmatch(frame)
+            and re.fullmatch(r"(?:~ )?between [^@]*@[^@]* and [^@]*@[^@]*", body)
+            and body.count("between") == 1
+        ):
+            _unsupported("Sales between issuers are not independent annual observations")
         if kind in ("relative", "percentage", "percent"):
             raise GraphError("ambiguous_request", "State which operand is the reference")
         body = re.sub(r"\bbetween ", "", body)
@@ -265,7 +273,20 @@ def _pair_operation(frame, metric):
     return body, op, direction
 
 
-def parse_pair(text: str) -> Composition:
+# Direction and the bridge between operands have already been consumed.
+# Each side must describe one cell, including cases with shared metric/year.
+_OPERAND = re.compile(
+    r"(?:(?:was|were|is|are|did|does|that of|for|in|of|the) )?"
+    r"(?:"
+    r"@(?: #)?(?: (?:annual |reported )?~)?(?: (?:in |for |during )?#)?"
+    r"|# (?:@(?: ~)?|~ (?:for |of )?@)"
+    r"|~ (?:for |of |did |was )?@(?: (?:have|generate|report|earn))?"
+    r"(?: (?:in |for |during )?#)?"
+    r")"
+)
+
+
+def parse_pair(text: str, *, rc2=False) -> Composition:
     """Two explicitly bound cells, or one common year. Never infer their cross product."""
     frame, tickers, years, metric, currency = _pair_slots(text)
     reverse = frame.startswith("subtract ")
@@ -273,7 +294,7 @@ def parse_pair(text: str) -> Composition:
         if frame.count(" from ") != 1:
             raise GraphError("ambiguous_request", "Use subtract X from Y or X minus Y")
         frame = frame.replace(" from ", " minus ")
-    body, op, direction = _pair_operation(frame, metric)
+    body, op, direction = _pair_operation(frame, metric, rc2=rc2)
     if re.search(r"\bdollars?\b", frame):
         if currency not in ("USD", "reported") or metric in ("revenue_growth", "net_profit_margin"):
             raise GraphError("incompatible_unit", "Dollar differences require USD amounts")
@@ -281,6 +302,12 @@ def parse_pair(text: str) -> Composition:
     if body.endswith(" respectively"):
         if op != "report" or len(years) != 2:
             raise GraphError("ambiguous_request", "Specify two matching issuer-year lists")
+        if not rc2 and not re.fullmatch(
+            r"(?:~ (?:of |for )?)?(?:@ and @ (?:~ )?(?:in |for )?# and #|"
+            r"# and # (?:~ )?(?:of |for )?@ and @)(?: ~)? respectively",
+            body,
+        ):
+            _unsupported("Use parallel issuer and fiscal-year lists")
         slots = " ".join(_AMOUNT_LINKS.sub(" ", body.removesuffix(" respectively")).split())
         if not re.fullmatch(
             r"(?:~ )?(?:@ and @ (?:~ )?# and #|# and # (?:~ )?@ and @)(?: ~)?", slots
@@ -291,6 +318,13 @@ def parse_pair(text: str) -> Composition:
         if len(sides) != 3:
             raise GraphError("ambiguous_request", "Specify exactly two comparison operands")
         first, join, second = sides
+        # A bare transfer or counterparty preposition is not a comparison.
+        if (
+            not rc2
+            and join in ("to", "with")
+            and not (frame.startswith("compare ") and "~" in first and "~" in second)
+        ):
+            _unsupported("Use an explicit comparison of two reported metrics")
         if (
             op == "report"
             and join
@@ -318,6 +352,8 @@ def parse_pair(text: str) -> Composition:
         ):
             raise GraphError("ambiguous_request", "Specify an ordered comparison with one base")
         for side in (first, second):
+            if not rc2 and not _OPERAND.fullmatch(side):
+                _unsupported("Each comparison operand must identify an annual observation")
             tokens = _AMOUNT_LINKS.sub(" ", side).split()
             if any(t not in ("@", "#", "~") for t in tokens):
                 _unsupported("Unsupported qualifier in comparison")
@@ -343,6 +379,96 @@ def parse_pair(text: str) -> Composition:
         Composition(
             tuple(dict.fromkeys(tickers)), currency, (*leaves, root), root.id, PAIRED_VERSION
         ).to_dict()
+    )
+
+
+def monetary_reference(text):
+    """Detect a price basis before any four-digit numeral can become a period."""
+    return re.search(
+        r"\b(?:constant|real|inflation|deflat\w*|purchasing[ -]power|"
+        r"(?:19|20|21)\d{2}[- ]+(?:US )?(?:dollars?|USD|prices))\b",
+        text,
+        re.I,
+    )
+
+
+def annual_form(text: str) -> bool:
+    """Closed single-measure counterpart of _scope and _frame.
+
+    Match each issuer and year exactly once. Only list conjunctions may
+    connect issuers. No free stop-word deletion or implicit second scope.
+    """
+    if len(text) > 512 or re.search(r"[@#~]", text):
+        return False
+    text = " ".join(text.translate(_TRANSLATE).split()).rstrip("?.")
+    if not text.isascii():
+        return False
+    text = re.sub(r"(?i) (?:in (?:US )?dollars?|in USD|USD)$", "", text)
+    symbols = tickers_in(text)
+    found = []
+
+    def token(m):
+        if m[1] not in symbols:
+            return m[0]
+        found.append(m[1])
+        return "@"
+
+    text = ALIAS_PATTERN.sub(_issuer_symbol, text)
+    text = SYMBOL.sub(token, text).lower()
+    if found != symbols:
+        return False
+    text = re.sub(r"@(?:,? (?:inc|corp|corporation)\.?)?(?:'s)?", "@", text)
+    text = (
+        text.replace("year-over-year", "year over year")
+        .replace("net-profit", "net profit")
+        .replace("cash-flow", "cash flow")
+    )
+    text = re.sub(r"\bfiscal years? ", "fy", text)
+    text = YEAR.sub("#", text)
+    text = re.sub(r"#(?:" + _JOIN + r"#)+", "#", text)
+    text = re.sub(r"@(?:(?:" + _JOIN + r"| or | compared to )@)+", "@", text)
+    if text.count("#") != 1 or text.count("@") > 1:
+        return False
+    text = text.removeprefix("please ")
+    metric = _METRIC.search(text)
+    if text.startswith("how fast ") and (not metric or metric.lastgroup != "revenue_growth"):
+        return False
+    text, count = _METRIC.subn("~", text)
+    if count != 1:
+        return False
+    # An interactive implicit ranking appends its validated peer list after '?'.
+    text = text.replace("? across @", " across @").replace(". across @", " across @")
+    rank = (
+        r"(?:highest|lowest|largest|smallest|higher|lower|most|least|"
+        r"maximum|minimum|greatest|biggest)"
+    )
+    if re.fullmatch(
+        rf"which(?: company| of @)? (?:had|has) (?:the )?{rank} "
+        r"(?:# ~|~ (?:in |for )?#)(?:,? (?:across |among )?@)?",
+        text,
+    ):
+        return True
+    if re.fullmatch(r"(?:highest|lowest) ~ @ #", text):
+        return True
+    if not symbols:
+        return False
+    text = re.sub(
+        r"^(?:what (?:was|were|is|are)|how (?:much|large|fast) (?:was|were|is)|"
+        r"(?:give|show|tell|provide)(?: me| us)?|report|display|list|find|state|"
+        r"retrieve|fetch|get|compare|calculate|present) (?:the )?",
+        "",
+        text,
+    )
+    return bool(
+        re.fullmatch(
+            r"(?:@ # ~|@ ~ (?:(?:for |in |during |at )?(?:both )?#(?: end)?)|"
+            r"# @ ~|# ~ (?:of |for |across )?@|~ (?:for |of |across |by )?@ (?:in |for |during )?#|"
+            r"~ (?:in |for )?# (?:for |of |across )?@|"
+            r"what ~ was reported by @ (?:in |for )?#|"
+            r"(?:how much|what) ~ did @ (?:report|generate|earn) (?:in |for )?#|"
+            r"how much did @ # ~)",
+            text,
+        )
     )
 
 
@@ -476,7 +602,7 @@ def _screen(text, tickers, years, metrics, currency):
     return _graph(tickers, currency, nodes)
 
 
-def parse_research(text: str) -> Composition:
+def parse_research(text: str, *, legacy=False) -> Composition:
     if not isinstance(text, str) or len(text) > 512 or _redact(text) != text:
         _unsupported()
     text = " ".join(text.translate(_TRANSLATE).split())
@@ -503,6 +629,14 @@ def parse_research(text: str) -> Composition:
             raise GraphError("ambiguous_request", "Specify net profit margin")
         _unsupported("Specify a supported annual metric")
     text = _METRIC.sub("~", text)
+    if not legacy:
+        # Metric phrases such as "cash from operations" are already consumed.
+        # Bind range words to a fiscal period or an explicit ranking direction.
+        scope = re.sub(
+            r"from (?:highest to lowest|lowest to highest|high to low|low to high)", "", text
+        )
+        if re.search(r"\b(?:between|from)\b(?! #)", scope):
+            _unsupported("Specify independent issuers and a separate fiscal period")
     if command := re.match(_RANK + " ", text):
         return _rank(text[command.end() :], tickers, years, metrics, currency)
     if re.search(r"\bby #", text):

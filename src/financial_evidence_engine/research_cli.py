@@ -13,7 +13,7 @@ from financial_evidence_engine.datasets import export_verified
 from financial_evidence_engine.environment import FinancialEnvironment
 from financial_evidence_engine.evaluation import compare_reports, evaluate, load_report
 from financial_evidence_engine.evidence import AnalysisError, evidence_bytes, read_json
-from financial_evidence_engine.execution import execute
+from financial_evidence_engine.execution import RC2_ENGINE, execute
 from financial_evidence_engine.factors import formation_panel, screen
 from financial_evidence_engine.optimization import METHODS
 from financial_evidence_engine.planning import Plan
@@ -237,7 +237,9 @@ def _execution(args):
     )
     if args.command == "reproduce":
         result["historical_reproduction"] = "pass"
-        if record["format"] == "fee-execution-v1" and "intent_policy" not in trace:
+        if record["engine"] == RC2_ENGINE or (
+            record["format"] == "fee-execution-v1" and "intent_policy" not in trace
+        ):
             result["scope_check"] = "legacy_recorded_scope_only"
     else:
         result["archive_sha256"] = sha256(args.output.read_bytes()).hexdigest()

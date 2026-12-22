@@ -343,7 +343,9 @@ def _render(rows: list[tuple[str, dict]], operation: str) -> dict:
     }
 
 
-def _finish(response: ModelResponse, results: dict, question: str | Plan, *, legacy=False) -> dict:
+def _finish(
+    response: ModelResponse, results: dict, question: str | Plan, *, legacy=False, rc2=False
+) -> dict:
     successful, failed = [], []
     for key, content in results.items():
         if not content["ok"]:
@@ -364,7 +366,9 @@ def _finish(response: ModelResponse, results: dict, question: str | Plan, *, leg
         )
         if failed:
             message = "Evidence unavailable for the requested companies, years and cutoff."
-        elif not legacy and isinstance(question, str) and (issue := intent_issue(question)):
+        elif (
+            not legacy and isinstance(question, str) and (issue := intent_issue(question, rc2=rc2))
+        ):
             message = issue[1]
         elif isinstance(question, str) and INLINE_CUTOFF.search(question):
             message = (
@@ -409,7 +413,7 @@ def _finish(response: ModelResponse, results: dict, question: str | Plan, *, leg
         tuple(dict.fromkeys(row["fiscal_year"] for _, row in successful)),
     )
     if len(successful) != len(plan.tickers) * len(plan.years) or not plan.matching_tickers(
-        question, legacy=legacy
+        question, legacy=legacy, rc2=rc2
     ):
         raise AnalysisError("Financial result does not match question scope")
     return expected

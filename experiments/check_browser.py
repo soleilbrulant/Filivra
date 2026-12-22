@@ -197,6 +197,17 @@ try{
     !active.querySelector(".answer"));
   must(contains(active,"signed net income")&&!byText("Download execution",active),"loss");
   done.push("premise");
+  for(const [question,reason] of [
+    ["Compare Apple and Microsoft FY2024 revenue in 2023 dollars.","price index"],
+    ["How much revenue did Microsoft generate for Apple in FY2024?","attribution"]
+  ]){
+    const refused=await send(question);
+    must(refused.includes("Abstained")&&refused.includes(reason)&&
+      !active.querySelector("button.list-row"),"analyst "+reason);
+    await ask(question,()=>contains(active,reason)&&!active.querySelector(".answer"));
+    must(!byText("Download execution",active),"unsupported "+reason);
+  }
+  done.push("price-basis","attribution");
   const filter="Screen $AAPL, $MSFT, $GOOGL for FY2024 revenue growth >= 10% "+
     "and net margin > 30% in USD";
   await ask(filter,()=>has("MSFTIncluded")&&has("AAPLExcluded")&&has("GOOGLExcluded"));

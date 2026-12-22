@@ -360,6 +360,8 @@ class Workspace:
             digest = original["facts"]["revenue"]["evidence"][0]["sha256"]
             if digest in seen:
                 continue
+            if len(seen) >= 32:
+                raise AnalysisError("Too many distinct captures to validate one issuer-year")
             seen.add(digest)
             path = db.execute("SELECT path FROM bundles WHERE id=?", [key]).fetchone()[0]
             consider(Selection.replay(Path(path), key))
@@ -400,7 +402,8 @@ class Workspace:
                     except Unavailable as exc:
                         missing[metric] = str(exc)
                 result = {"status": "cached", "bundle_id": key, "facts_added": 0}
-                if missing:
+                # A complete panel can still hide a disagreement in another narrow capture.
+                if missing or len(selected.observations) > 1:
                     before = list(missing)
                     pending = self._recover(db, selected, missing)
                     recovered = [m for m in before if m not in missing]

@@ -193,7 +193,7 @@ function review(record,file){
   });
   return div("stack",
     tag("Historical reproduction passed","good"),
-    record.format==="fee-execution-v1"&&!trace.intent_policy?
+    record.engine==="financial-evidence-engine/intent.2"||(record.format==="fee-execution-v1"&&!trace.intent_policy)?
       callout("Legacy interpretation. Replay checks the recorded calculation only. Review the original question and scope.","warning"):null,
     small(when(trace.as_of,true)+" · "+(trace.observed_only?"Observed only":"Filing availability")),
     composed?compositionView(record):div("stack",

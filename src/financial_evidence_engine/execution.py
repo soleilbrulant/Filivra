@@ -27,6 +27,7 @@ from financial_evidence_engine.composition import (
 from financial_evidence_engine.evidence import AnalysisError, timestamp
 from financial_evidence_engine.planning import (
     INTENT_POLICY,
+    RC2_POLICY,
     TICKER,
     Model,
     Plan,
@@ -61,7 +62,8 @@ from financial_evidence_engine.traces import (
 
 FORMAT = "fee-execution-v1"
 ENGINE = "financial-evidence-engine/0.1.0+execution.1"
-INTENT_ENGINE = "financial-evidence-engine/intent.2"
+RC2_ENGINE = "financial-evidence-engine/intent.2"
+INTENT_ENGINE = "financial-evidence-engine/intent.3"
 MAX_BUNDLES = 32
 COMPOSED_FORMAT = "fee-execution-v2"
 COMPOSED_ENGINE = "financial-evidence-engine/0.1.0+composition.1"
@@ -152,10 +154,12 @@ def _scope(trace: dict) -> Plan | None:
     elif "bindings" in trace:
         raise AnalysisError("Unexpected issuer bindings")
     try:
-        proposed = requested_plan(text, legacy=legacy)
+        proposed = requested_plan(text, legacy=legacy, rc2=trace.get("intent_policy") == RC2_POLICY)
     except AnalysisError:
         return None
-    matched = proposed.matching_tickers(text, legacy=legacy)
+    matched = proposed.matching_tickers(
+        text, legacy=legacy, rc2=trace.get("intent_policy") == RC2_POLICY
+    )
     return replace(proposed, tickers=matched) if matched else None
 
 
@@ -334,11 +338,22 @@ def _validate_public_trace(trace):
             if "proposal" in review:
                 plan = parsed_proposal(review["proposal"], trace["question"])
                 proposed = replace(
-                    plan.response(request, trace["as_of"], legacy=legacy),
+                    plan.response(
+                        request,
+                        trace["as_of"],
+                        legacy=legacy,
+                        rc2=trace.get("intent_policy") == RC2_POLICY,
+                    ),
                     proposal=review["proposal"],
                 )
                 expected = {
-                    **review_proposal(proposed, request, trace["as_of"], legacy=legacy),
+                    **review_proposal(
+                        proposed,
+                        request,
+                        trace["as_of"],
+                        legacy=legacy,
+                        rc2=trace.get("intent_policy") == RC2_POLICY,
+                    ),
                     "proposal": review["proposal"],
                 }
             else:
@@ -404,7 +419,11 @@ def _decision(trace):
     response = restore_response(decisions[0]["response"])
     if (
         trace["kind"] == "scripted"
-        and requested_plan(trace["question"], legacy="intent_policy" not in trace).to_dict()
+        and requested_plan(
+            trace["question"],
+            legacy="intent_policy" not in trace,
+            rc2=trace.get("intent_policy") == RC2_POLICY,
+        ).to_dict()
         != response.proposal
     ):
         raise AnalysisError("Scripted proposal diverged")
@@ -466,7 +485,13 @@ def _attribution(trace, response, answerable):
 def execution_record(db, trace: dict) -> dict:
     """Build the same record at export and historical replay, from verified evidence."""
     if trace.get("kind") == "composition":
-        rebuilt = _composed_record(db, trace["question"], trace["as_of"], trace["observed_only"])
+        rebuilt = _composed_record(
+            db,
+            trace["question"],
+            trace["as_of"],
+            trace["observed_only"],
+            rc2=trace.get("intent_policy") == RC2_POLICY,
+        )
         if rebuilt["format"] != PAIRED_FORMAT or canonical(rebuilt["trajectory"]) != canonical(
             trace
         ):
@@ -479,7 +504,12 @@ def execution_record(db, trace: dict) -> dict:
     executed = None
     if response and response.tool_calls:
         plan = parsed_proposal(response.proposal, trace["question"])
-        executed = replace(plan, tickers=plan.matching_tickers(trace_request(trace), legacy=legacy))
+        executed = replace(
+            plan,
+            tickers=plan.matching_tickers(
+                trace_request(trace), legacy=legacy, rc2=trace.get("intent_policy") == RC2_POLICY
+            ),
+        )
         if not scope or not executed.tickers:
             raise AnalysisError("Unsupported execution scope")
     observations = _inventory(db, scope, trace)
@@ -491,7 +521,7 @@ def execution_record(db, trace: dict) -> dict:
     if not legacy:
         request["intent_policy"] = trace["intent_policy"]
         if not scope:
-            issue = intent_issue(trace["question"])
+            issue = intent_issue(trace["question"], rc2=trace["intent_policy"] == RC2_POLICY)
             request["refusal"] = issue[0] if issue else "unsupported_question"
     completed = trace["final"]["termination_reason"] == "completed"
     proof = None
@@ -510,7 +540,11 @@ def execution_record(db, trace: dict) -> dict:
     return seal(
         {
             "format": FORMAT,
-            "engine": ENGINE if legacy else INTENT_ENGINE,
+            "engine": ENGINE
+            if legacy
+            else RC2_ENGINE
+            if trace["intent_policy"] == RC2_POLICY
+            else INTENT_ENGINE,
             "request": request,
             "validated_plan": executed.to_dict() if executed else None,
             "trajectory": trace,
@@ -551,13 +585,17 @@ def _evaluate(db, plan, trace):
     """Execute the validated scope on the selected store. No provider is consulted."""
     request = trace_request(trace)
     legacy = "intent_policy" not in trace
-    response = plan.response(request, trace["as_of"], legacy=legacy)
+    response = plan.response(
+        request, trace["as_of"], legacy=legacy, rc2=trace.get("intent_policy") == RC2_POLICY
+    )
     results = {
         call.id: _tool_result(db, call.name, call.arguments, trace["observed_only"])
         for call in response.tool_calls
     }
     try:
-        return _finish(response, results, request, legacy=legacy), results
+        return _finish(
+            response, results, request, legacy=legacy, rc2=trace.get("intent_policy") == RC2_POLICY
+        ), results
     except AnalysisError as exc:
         return {"status": "failure", "termination_reason": str(exc)}, results
 
@@ -575,7 +613,7 @@ def _accounting(proof):
     return checks
 
 
-def _composed_record(db, original, as_of, observed_only, *, recorded_format=None):
+def _composed_record(db, original, as_of, observed_only, *, recorded_format=None, rc2=False):
     """Rebuild from just the declared request and evidence, never from supplied outputs."""
     if type(observed_only) is not bool:
         raise AnalysisError("Invalid composition clock")
@@ -585,7 +623,7 @@ def _composed_record(db, original, as_of, observed_only, *, recorded_format=None
     elif recorded_format == COMPOSED_FORMAT:
         plan = parse_question(original)
     else:
-        plan = interpret(original, legacy=recorded_format == RESEARCH_FORMAT)
+        plan = interpret(original, legacy=recorded_format == RESEARCH_FORMAT, rc2=rc2)
     research = plan.version == RESEARCH_VERSION
     paired = plan.version == PAIRED_VERSION
     cutoff = timestamp(as_of).isoformat()
@@ -610,7 +648,7 @@ def _composed_record(db, original, as_of, observed_only, *, recorded_format=None
             {k: proof["nodes"][key][k] for k in ("ticker", "year", "metric")}
             for key in root["inputs"]
         ]
-        request["intent_policy"] = INTENT_POLICY
+        request["intent_policy"] = RC2_POLICY if rc2 else INTENT_POLICY
         request["intent"] = {
             "operation": root["op"],
             "operands": operands,
@@ -633,7 +671,7 @@ def _composed_record(db, original, as_of, observed_only, *, recorded_format=None
             **(
                 {
                     "question": original,
-                    "intent_policy": INTENT_POLICY,
+                    "intent_policy": RC2_POLICY if rc2 else INTENT_POLICY,
                     "evidence_set_sha256": digest(observations),
                     "proof_sha256": proof["sha256"],
                 }
@@ -653,7 +691,11 @@ def _composed_record(db, original, as_of, observed_only, *, recorded_format=None
     return seal(
         {
             "format": PAIRED_FORMAT if paired else RESEARCH_FORMAT if research else COMPOSED_FORMAT,
-            "engine": INTENT_ENGINE if paired else RESEARCH_ENGINE if research else COMPOSED_ENGINE,
+            "engine": (RC2_ENGINE if rc2 else INTENT_ENGINE)
+            if paired
+            else RESEARCH_ENGINE
+            if research
+            else COMPOSED_ENGINE,
             "request": request,
             "validated_plan": plan.to_dict(),
             "trajectory": trace,
@@ -703,5 +745,6 @@ def rebuild_record(db, record):
             request["as_of"],
             request["observed_only"],
             recorded_format=record["format"],
+            rc2=record["engine"] == RC2_ENGINE,
         )
     return execution_record(db, record["trajectory"])

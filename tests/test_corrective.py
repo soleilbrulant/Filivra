@@ -353,3 +353,133 @@ def test_cli_ask_and_workbench_share_execution_scope(database, tmp_path, capsys)
     assert ui.plan(PAIR) == interpret(PAIR).to_dict()
     with pytest.raises(AnalysisError, match="signed net income"):
         ui.research(LOSS, AS_OF, False)
+
+
+def test_closed_annual_forms():
+    for a, b in (("Apple", "Microsoft"), ("Microsoft", "Apple")):
+        for metric in ("revenue", "net income", "total assets"):
+            good = f"Compare {a} and {b} FY2024 {metric}"
+            plan = requested_plan(good)
+            assert plan.matching_tickers(good) and len(plan.tickers) == 2
+            for suffix in (
+                "in 2023 dollars",
+                "in constant dollars",
+                "at 2020 prices",
+                "in real terms",
+                "adjusted for inflation",
+                "in purchasing power terms",
+                "per employee",
+                "before tax",
+                "excluding acquisitions",
+                "in Europe",
+                "from digital services",
+                "for the supplier",
+                "excluding losses",
+            ):
+                bad = f"{good} {suffix}"
+                assert requested_plan(bad).operation == "abstain", bad
+                assert not plan.matching_tickers(bad)
+                with pytest.raises(GraphError):
+                    interpret(bad + " in USD")
+            for link in (
+                "generate for",
+                "report from",
+                "earn through",
+                "attribute to",
+                "receive as a supplier to",
+                "recognize from sales to",
+            ):
+                request = f"How much {metric} did {a} {link} {b} in FY2024?"
+                assert requested_plan(request).operation == "abstain"
+                assert not plan.matching_tickers(request)
+    for question in (
+        "Show Apple FY2024 revenue and not Microsoft",
+        "What was Apple's FY2024 operating profit?",
+        "How fast was Apple FY2024 revenue?",
+        "Compare Apple and Microsoft FY2024 revenue for FY2023",
+        "Compare Apple's FY2024 revenue less Microsoft FY2024 revenue",
+    ):
+        assert requested_plan(question).operation == "abstain"
+
+
+def test_refused_semantics_across_interfaces(database, tmp_path, capsys):
+    ui = Workspace(database, tmp_path / "ui")
+    for index, (question, reason, years) in enumerate(
+        (
+            (
+                "Compare Apple and Microsoft FY2024 revenue in 2023 dollars.",
+                "price index",
+                (2024, 2023),
+            ),
+            (
+                "How much revenue did Microsoft generate for Apple in FY2024?",
+                "attribution",
+                (2024,),
+            ),
+        )
+    ):
+
+        class Proposal:
+            name = kind = "fixture"
+
+            def respond(self, messages, tools, years=years):
+                return Plan("report", "revenue", ("AAPL", "MSFT"), years).response(
+                    messages[0]["content"], messages[1]["content"]
+                )
+
+        artifact = tmp_path / f"refusal-{index}.zip"
+        assert (
+            main(
+                [
+                    "execute",
+                    question,
+                    "--db",
+                    str(database),
+                    "--as-of",
+                    AS_OF,
+                    "--output",
+                    str(artifact),
+                    "--full",
+                ]
+            )
+            == 0
+        )
+        saved = json.loads(capsys.readouterr().out)
+        assert reproduce(artifact) == saved
+        assert revalidate(artifact, database)["status"] == "no_validated_plan"
+        asked = ui.ask(question, AS_OF, False, "scripted", "")
+        # Independent invocations have independent measured wall-clock latency.
+        cli_final = saved["trajectory"]["final"]
+        assert all(
+            type(f["elapsed_ms"]) is int and f["elapsed_ms"] >= 0
+            for f in (cli_final, asked["final"])
+        )
+        assert {**asked["final"], "elapsed_ms": cli_final["elapsed_ms"]} == cli_final
+        assert reason in asked["final"]["answer"]
+        for result in (saved, execute(database, question, as_of=AS_OF, model=Proposal())):
+            assert result["validated_plan"] is None
+            assert not result["attribution"]["financial_answer_issued"]
+            assert not any(e["kind"] == "tool" for e in result["trajectory"]["events"])
+            assert result["verification"]["scope_check"] == "not_executed"
+
+
+def test_intercompany_language_cannot_supply_a_comparison_bridge():
+    for text in (
+        "Show sales between Apple FY2024 and Microsoft FY2023",
+        "Show sales between Apple and Microsoft in FY2024 using USD",
+        "Show Apple FY2024 sales to Microsoft FY2023",
+        "Show Microsoft FY2023 revenue with Apple FY2024",
+        "How much more revenue did Microsoft generate for Apple in FY2024?",
+    ):
+        with pytest.raises(GraphError):
+            interpret(text)
+    assert interpret("Compare Apple FY2024 sales with Microsoft FY2023 sales").selections == (
+        ("AAPL", 2024),
+        ("MSFT", 2023),
+    )
+    assert (
+        interpret("Absolute difference in revenue between Apple FY2024 and Microsoft FY2023")
+        .nodes[-1]
+        .op
+        == "absolute_difference"
+    )

@@ -1,4 +1,4 @@
-# Filivra 1.0.0rc2 candidate verification
+# Filivra 1.0.0rc3 candidate verification
 
 The public source is the [Filivra repository](https://github.com/soleilbrulant/Filivra)
 on the corrective branch. Pin the reviewed PR head before rebuilding.
@@ -47,7 +47,7 @@ release_dir="$PWD"
 shasum -a 256 -c SHA256SUMS
 grep -Fx 'Copyright (c) 2026 Shashwat Verma' LICENSE
 mkdir ../filivra-source
-python3.12 -m zipfile -e Filivra-1.0.0rc2-source.zip ../filivra-source
+python3.12 -m zipfile -e Filivra-1.0.0rc3-source.zip ../filivra-source
 cd ../filivra-source/Filivra
 python3.12 -ISB experiments/package_release.py --verify .
 python3.12 -ISB experiments/package_release.py --verify "$release_dir"
@@ -69,7 +69,7 @@ Toolchain and compression differences can change the bytes.
 export SOURCE_DATE_EPOCH=1797552000
 python -m pip wheel --no-index --no-build-isolation --no-deps --wheel-dir dist .
 python -IB experiments/package_release.py \
-  --wheel dist/financial_evidence_engine-1.0.0rc2-py3-none-any.whl \
+  --wheel dist/financial_evidence_engine-1.0.0rc3-py3-none-any.whl \
   --output evidence/release-local
 python -ISB experiments/package_release.py --verify evidence/release-local
 (cd evidence/release-local && shasum -a 256 -c SHA256SUMS)

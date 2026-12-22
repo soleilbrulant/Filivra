@@ -13,9 +13,14 @@ Panel reads, ordinary queries and historical replay do not insert observations.
    ineligible. Removing both scope references or a whole bundle can still hide it.
    Selection checks every supported metric. A derived metric can
    already be available from its stored operands.
-2. For gaps, the workbench reruns [annual extraction](../src/financial_evidence_engine/coverage.py)
+2. For gaps or multiple eligible observations, the workbench reruns [annual extraction](../src/financial_evidence_engine/coverage.py)
    on each distinct eligible companyfacts capture for that selection. It keeps
    the reporting currency, source bytes, hashes and original retrieval times.
+   Even a complete panel must agree with narrowly imported captures on
+   re-extractable facts. The workbench checks up to 32 distinct selected
+   companyfacts digests per issuer-year and fails closed above this limit.
+   This applies to `ensure`. Ordinary reads compare materialized facts only.
+   Neither path scans every unselected response in the source cache.
    If gaps remain, it can also check the newest eligible locally cached sources,
    including an earlier explicit refresh. Recovery never initiates retrieval.
 3. Original and proposed observations must agree on issuer, filing, period,

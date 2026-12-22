@@ -200,3 +200,15 @@ def test_same_accession_and_currency_even_when_usd_is_present(offline, run, payl
     panel = offline.panel(["AAPL"], [2024], AS_OF, False)
     assert len(panel["rows"]) == len(METRICS)
     assert {f["unit"] for r in panel["rows"] for f in r["facts"].values()} == {"EUR"}
+
+
+@pytest.mark.parametrize("complete_first", [True, False])
+def test_complete_panel_cannot_hide_a_narrow_conflict(offline, run, payloads, complete_first):
+    with connect(offline.path) as db:
+        for complete in (complete_first, not complete_first):
+            ingest(db, run(payloads, metrics=list(METRICS) if complete else ["revenue"])[1])
+            rows(payloads, "net_income")[0]["val"] += 1000
+    with pytest.raises(AnalysisError, match="Conflicting fact observations"):
+        offline.dispatch("ensure", JOB)
+    assert offline.catalog()["bundles"] == 2
+    assert not (offline.root / "runs").exists()

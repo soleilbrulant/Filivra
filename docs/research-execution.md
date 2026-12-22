@@ -1,4 +1,4 @@
-# Annual research execution contract · RC2
+# Annual research execution contract · RC3
 
 ## Where to enter
 
@@ -19,7 +19,7 @@ freezes the evidence. See the [runnable examples](../experiments/research-v1/REA
 | `fee-composition-v3` ordered selectors | `fee-execution-v4` | Paired reports and ordered two-input comparisons |
 
 The version in the installed distribution describes the software. The
-engine tag in each record identifies its replay profile. RC2 keeps the
+engine tag in each record identifies its replay profile. RC3 keeps the
 previous tag and grammar when reconstructing legacy records. Older readers
 may lack v3 or v4 support. Renaming a prior graph's version is insufficient.
 There is no automatic schema migration.
@@ -41,14 +41,38 @@ a magnitude, retaining the signed calculation where applicable. A false
 direction withholds the answer. A presumed net loss is unsupported. Request
 signed net income explicitly. Currency conversion is unsupported.
 
-The current intent policy `fee-intent-v2` also applies to new single-metric
+The current intent policy `fee-intent-v3` also applies to new single-metric
 requests. A grammar match documents the host interpretation only. It cannot
 prove the user's intended meaning. For reserved words use [structured
 input](cli-reference.md#structured-ticker-input). The [trial](corrective-acceptance.md)
-measures known failures. Historical reproduction can retain an incorrect RC1
+measures known failures. Historical reproduction can retain an incorrect RC1 or RC2
 interpretation. `legacy_recorded_scope_only` limits comparison to the old scope.
 Submit the original text anew to apply current interpretation. No model runs
 during reproduction.
+
+## Language boundary
+
+The analyst checks the entire resolved question before accepting a single-metric
+plan. [Annual forms](../src/financial_evidence_engine/interpretation.py) share
+the research metric vocabulary and list grammar. A list of names or symbols
+must occupy one issuer position. The fiscal list must occupy one period position.
+For example, `Compare Apple and Microsoft revenue for FY2024` requests two
+consolidated amounts. `Microsoft revenue generated for Apple` establishes
+neither a peer list nor evidence of a business relationship.
+
+An amount uses the reported currency. A price reference year is outside
+the fiscal list. Constant-dollar, inflation and purchasing-power adjustments,
+geographic splits and segment allocations require separate evidence.
+Explicitly paired comparisons consume one operand on each side. Use `versus` or name both metrics with `compare … with …`. A bare transfer preposition cannot establish comparison scope. Research
+graphs use their existing bounded parser and never delegate to a model.
+Provider proposals for the analyst cannot enlarge the supported scope.
+Concise paraphrases can still be refused. Specify the operation with
+`--plan` or `--graph` if the underlying computation is supported.
+
+New v1 and v4 records use `financial-evidence-engine/intent.3`. RC2's
+`intent.2` policy is used only to reproduce recorded decisions. A reproduced
+record preserves the original verification fields. Read the engine identity
+and historical scope warning before interpreting them as a current decision.
 
 ## A small structured request
 
