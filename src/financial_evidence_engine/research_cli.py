@@ -16,6 +16,7 @@ from financial_evidence_engine.evidence import AnalysisError, evidence_bytes, re
 from financial_evidence_engine.execution import execute
 from financial_evidence_engine.factors import formation_panel, screen
 from financial_evidence_engine.optimization import METHODS
+from financial_evidence_engine.planning import Plan
 from financial_evidence_engine.portable import reproduce, rerun, restore_workspace, revalidate
 from financial_evidence_engine.proof import analysis_export, replay_export
 from financial_evidence_engine.rewards import Reward
@@ -38,8 +39,9 @@ def register(commands):
     run = commands.add_parser("execute", help="Run a question and freeze its evidence")
     source = run.add_mutually_exclusive_group(required=True)
     source.add_argument("question", nargs="?")
+    source.add_argument("--plan", type=Path, help="Structured single-metric Plan JSON")
     source.add_argument(
-        "--graph", type=Path, help="Structured fee-composition-v1 or v2 JSON request"
+        "--graph", type=Path, help="Structured fee-composition-v1, v2 or v3 JSON request"
     )
     run.add_argument("--db", type=Path, default=DEFAULT_DB)
     run.add_argument("--as-of", required=True)
@@ -185,14 +187,15 @@ def _execution(args):
         return revalidate(args.artifact, args.db, expected_sha256=args.sha256)
     if args.command == "reproduce":
         record = reproduce(args.artifact, expected_sha256=args.sha256)
-    elif args.command == "execute" and (args.graph or is_composed_question(args.question)):
+    elif args.command == "execute" and (
+        args.plan or args.graph or is_composed_question(args.question)
+    ):
         if args.provider is not None or args.model is not None or args.deadline is not None:
             raise AnalysisError("A composed request cannot use model settings")
-        graph = (
-            Composition.parse(read_json(evidence_bytes(args.graph, 32 * 1024)))
-            if args.graph
-            else args.question
-        )
+        graph = args.question
+        if args.plan or args.graph:
+            obj = read_json(evidence_bytes(args.plan or args.graph, 32 * 1024))
+            graph = Plan.from_request(obj) if args.plan else Composition.parse(obj)
         record = execute(
             args.db, graph, as_of=args.as_of, observed_only=args.observed_only, output=args.output
         )
@@ -234,6 +237,8 @@ def _execution(args):
     )
     if args.command == "reproduce":
         result["historical_reproduction"] = "pass"
+        if record["format"] == "fee-execution-v1" and "intent_policy" not in trace:
+            result["scope_check"] = "legacy_recorded_scope_only"
     else:
         result["archive_sha256"] = sha256(args.output.read_bytes()).hexdigest()
         if "rerun_of" in trace:

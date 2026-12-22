@@ -6,6 +6,7 @@ import re
 
 from financial_evidence_engine.analyst import _redact
 from financial_evidence_engine.composition import (
+    PAIRED_VERSION,
     RESEARCH_VERSION,
     THRESHOLD,
     Composition,
@@ -13,7 +14,15 @@ from financial_evidence_engine.composition import (
     Node,
     report,
 )
-from financial_evidence_engine.planning import PHRASES, QUESTION_WORDS
+from financial_evidence_engine.planning import (
+    ALIAS_PATTERN,
+    ALIASES,
+    INLINE_CUTOFF,
+    PHRASES,
+    QUESTION_WORDS,
+    UNSUPPORTED,
+    YEAR,
+)
 
 # Input is bounded and these placeholders cannot occur in a question. Each group
 # (issuer list @, fiscal years #, metrics ~) must occur exactly once in the frame.
@@ -101,6 +110,242 @@ def _unsupported(message="Unsupported research question. Use a structured annual
     raise GraphError("unsupported_question", message)
 
 
+_ISSUERS = {alias: key for key, aliases in ALIASES.items() for alias in aliases}
+_DEGREE = r"higher|lower|larger|smaller|greater|more|less|bigger"
+_DIRECTION = re.compile(
+    rf"(?:by )?(?:(?P<relative>what (?:percent|percentage)|how much in percent)|how much|"
+    rf"how many (?P<unit>percentage points?|pp|dollars?)) "
+    rf"(?:(?P<degree>{_DEGREE}) )?(?P<body>.+)"
+)
+_GAP = re.compile(
+    r"(?:(?:what (?:is|was)|give(?: me)?|compute|show|calculate|find|report|determine) )?"
+    r"(?:the )?(?:(absolute|signed|relative|dollar|percentage point|pp|percent|percentage) )?"
+    r"(?:(~) )?(?:difference|gap|spread|delta)(?: in)? (.+)"
+)
+_AMOUNT_LINKS = re.compile(
+    r"\b(?:the|for|of|in|on|during|did|do|was|were|is|are|by|annual|reported|"
+    r"report|generate|generated|earn|earned|have|had|at|end|that of)\b"
+)
+_PAIR_JOIN = re.compile(
+    r" (and|with|vs\.?|versus|against|to|relative to|compared (?:to|with)|"
+    r"than|minus|exceed(?:ed|s)?|fall below|fell below|over) "
+)
+
+
+def _issuer_symbol(match):
+    """Never replace a substring of an explicit symbol or share class."""
+    if (match.start() and match.string[match.start() - 1] in "$.-") or (
+        match.end() < len(match.string) and match.string[match.end()] in ".-"
+    ):
+        return match[0]
+    return "$" + _ISSUERS[match[0].lower()]
+
+
+def _pair_slots(text):
+    """Tokenize only recognized operands. Retain order, repetitions and all modifiers."""
+    if len(text) > 512 or _redact(text) != text:
+        _unsupported()
+    text = " ".join(text.translate(_TRANSLATE).split()).rstrip("?.")
+    if not text.isascii() or re.search(r"[@#~]|[<>;=]", text):
+        _unsupported()
+    currency = "reported"
+    if money := _CURRENCY.search(text):
+        currency = next(group for group in money.groups() if group).upper()
+        text = text[: money.start()]
+    if re.search(r"\b(?:in )?(?:US )?dollars?\b|(?<!\$)\bUSD\b", text, re.I):
+        if currency not in ("reported", "USD"):
+            raise GraphError("incompatible_unit", "Conflicting currency requirements")
+        currency = "USD"
+        text = re.sub(r"\b(?:in (?:US )?dollars?|(?:in )?USD)\b", " ", text, flags=re.I)
+        text = re.sub(
+            r"\bhow many (more|less|fewer) (?:US )?dollars\b", r"how much \1", text, flags=re.I
+        )
+    if INLINE_CUTOFF.search(text) or re.search(
+        r"\b(?:not|never|neither|except|without)\b", text, re.I
+    ):
+        _unsupported("Supply the cutoff separately and avoid negated or qualified operands")
+    if re.search(r"\b(?:loss(?:es)?|deficit|positive|negative)\b", text, re.I):
+        raise GraphError("unsupported_premise", "Use signed net income without assuming a loss")
+    tickers = []
+
+    def symbol(match):
+        explicit, bare = match.groups()
+        if bare and (
+            bare in _RESERVED or re.fullmatch(r"FY[0-9]*", bare) or UNSUPPORTED.fullmatch(bare)
+        ):
+            return bare
+        tickers.append((explicit or bare).upper())
+        return "@"
+
+    # Resolve names to symbols before substituting them, keeping mixed name/ticker order.
+    text = ALIAS_PATTERN.sub(_issuer_symbol, text)
+    text = _SYMBOL.sub(symbol, text).lower().replace("@'s", "@")
+    text = re.sub(r"\bfiscal years? +", "fy", text)
+    years = [int(m[1]) for m in YEAR.finditer(text)]
+    text = YEAR.sub("#", text).replace("percentage-point", "percentage point")
+    text = text.replace("net-profit", "net profit").replace("year-over-year", "year over year")
+    if re.search(r"(?<!net )\bprofit margins?\b", text):
+        raise GraphError("ambiguous_request", "Specify net profit margin")
+    metrics = [m.lastgroup for m in _METRIC.finditer(text)]
+    if len(tickers) != 2 or not 1 <= len(years) <= 2:
+        raise GraphError("ambiguous_request", "Specify two issuers and one or two fiscal years")
+    if not metrics:
+        if re.search(r"\b(?:margin|profitability|earnings)\b", text):
+            raise GraphError("ambiguous_request", "Specify one exact financial measure")
+        _unsupported("Specify one supported annual metric")
+    if len(metrics) > 2 or len(set(metrics)) != 1:
+        raise GraphError("incompatible_context", "Pair two observations of the same metric")
+    frame = " ".join(_METRIC.sub("~", text).replace(",", " ").split())
+    if re.search(r"\b(?:more|higher|lower|greater|less|smaller)\b", frame):
+        frame = re.sub(
+            r"^how much (.+?) in (?:percent|percentage terms)$", r"what percent \1", frame
+        )
+        frame = re.sub(
+            r"^how much (.+?) in percentage points$", r"how many percentage points \1", frame
+        )
+    return frame.removeprefix("please "), tickers, years, metrics[0], currency
+
+
+def _pair_operation(frame, metric):
+    """Identify the operation before assigning any operand to a period."""
+    direction = None
+    kind = None
+    if m := _DIRECTION.fullmatch(frame):
+        body = m["body"]
+        degree = m["degree"]
+        if not degree and (post := re.search(rf" ({_DEGREE}) (?=than|compared)", body)):
+            degree = post[1]
+            body = body[: post.start()] + body[post.end() - 1 :]
+        if degree:
+            direction = "lower" if degree in ("lower", "less", "smaller") else "higher"
+        elif re.search(r" exceed(?:ed|s)? ", body):
+            direction = "higher"
+        elif re.search(r" (?:fell|fall) below ", body):
+            direction = "lower"
+        else:
+            raise GraphError("ambiguous_request", "Specify the comparison direction")
+        kind = "relative" if m["relative"] else m["unit"] or "absolute"
+    elif m := _GAP.fullmatch(frame):
+        kind = m[1]
+        body = ("~ " if m[2] else "") + m[3]
+    elif " minus " in frame or frame.startswith("subtract "):
+        body = re.sub(
+            r"^(?:(?:what (?:is|was)|calculate|compute|show|give me|subtract) )", "", frame
+        )
+        kind = "signed"
+    else:
+        body = re.sub(
+            r"^(?:compare only|compare|show|list|give(?: me)?|report|display|"
+            r"what (?:were|are|was|is)|provide|retrieve) ",
+            "",
+            frame,
+        )
+        kind = "report"
+    if re.search(r"\bbetween\b", body):
+        if kind in ("relative", "percentage", "percent"):
+            raise GraphError("ambiguous_request", "State which operand is the reference")
+        body = re.sub(r"\bbetween ", "", body)
+    if re.search(r"\b(?:exceeded|exceed|exceeds) by\b", body):
+        raise GraphError("ambiguous_request", "Use an active comparison with the subject first")
+    percentage = metric in ("net_profit_margin", "revenue_growth")
+    if kind == "report":
+        op = "report"
+    elif kind in ("relative", "percentage", "percent"):
+        op = "relative_growth"
+    elif kind in ("percentage point", "percentage points", "pp"):
+        op = "percentage_points"
+    elif percentage:
+        raise GraphError("ambiguous_request", "Specify percentage points or relative percent")
+    elif kind == "signed":
+        op = "difference"
+    elif kind in ("dollar", "dollars", "absolute"):
+        op = "absolute_difference"
+    else:
+        raise GraphError("ambiguous_request", "Specify an absolute, signed or relative difference")
+    return body, op, direction
+
+
+def parse_pair(text: str) -> Composition:
+    """Two explicitly bound cells, or one common year. Never infer their cross product."""
+    frame, tickers, years, metric, currency = _pair_slots(text)
+    reverse = frame.startswith("subtract ")
+    if reverse:
+        if frame.count(" from ") != 1:
+            raise GraphError("ambiguous_request", "Use subtract X from Y or X minus Y")
+        frame = frame.replace(" from ", " minus ")
+    body, op, direction = _pair_operation(frame, metric)
+    if re.search(r"\bdollars?\b", frame):
+        if currency not in ("USD", "reported") or metric in ("revenue_growth", "net_profit_margin"):
+            raise GraphError("incompatible_unit", "Dollar differences require USD amounts")
+        currency = "USD"
+    if body.endswith(" respectively"):
+        if op != "report" or len(years) != 2:
+            raise GraphError("ambiguous_request", "Specify two matching issuer-year lists")
+        slots = " ".join(_AMOUNT_LINKS.sub(" ", body.removesuffix(" respectively")).split())
+        if not re.fullmatch(
+            r"(?:~ )?(?:@ and @ (?:~ )?# and #|# and # (?:~ )?@ and @)(?: ~)?", slots
+        ):
+            _unsupported()
+    else:
+        sides = _PAIR_JOIN.split(body)
+        if len(sides) != 3:
+            raise GraphError("ambiguous_request", "Specify exactly two comparison operands")
+        first, join, second = sides
+        if (
+            op == "report"
+            and join
+            not in (
+                "and",
+                "with",
+                "vs",
+                "vs.",
+                "versus",
+                "against",
+                "to",
+                "compared to",
+                "compared with",
+            )
+            or op == "relative_growth"
+            and join == "and"
+            or direction
+            and join in ("and", "minus")
+            or direction == "lower"
+            and join.startswith("exceed")
+            or direction == "higher"
+            and join in ("fall below", "fell below")
+            or join in ("exceed", "exceeded", "exceeds", "fall below", "fell below")
+            and not direction
+        ):
+            raise GraphError("ambiguous_request", "Specify an ordered comparison with one base")
+        for side in (first, second):
+            tokens = _AMOUNT_LINKS.sub(" ", side).split()
+            if any(t not in ("@", "#", "~") for t in tokens):
+                _unsupported("Unsupported qualifier in comparison")
+            if (
+                tokens.count("@") != 1
+                or tokens.count("~") > 1
+                or tokens.count("#") > 1
+                or len(years) == 2
+                and "#" not in tokens
+            ):
+                raise GraphError("ambiguous_request", "Associate each year with one issuer")
+    if len(years) == 1:
+        years *= 2
+    pairs = list(zip(tickers, years, strict=True))
+    if reverse:
+        pairs.reverse()
+    leaves = [
+        Node(key, "select", ticker=t, year=y, metric=metric)
+        for key, (t, y) in zip(("first", "second"), pairs, strict=True)
+    ]
+    root = Node("comparison", op, ("first", "second"), direction=direction)
+    return Composition.parse(
+        Composition(
+            tuple(dict.fromkeys(tickers)), currency, (*leaves, root), root.id, PAIRED_VERSION
+        ).to_dict()
+    )
+
+
 def _scope(text):
     tickers = []
 
@@ -111,6 +356,9 @@ def _scope(text):
         tickers.append((explicit or bare).upper())
         return "@"
 
+    # Keep the existing uppercase research grammar (including legacy artifacts).
+    # Previously unrecognized company names now resolve like their paired forms.
+    text = ALIAS_PATTERN.sub(lambda m: m[0] if m[0].isupper() else _issuer_symbol(m), text)
     text = _SYMBOL.sub(symbol, text).lower()
     text = re.sub(r"@(?:" + _JOIN + r"@)+", "@", text)
     text = text.replace("(@)", "@").replace("@'s", "@")
@@ -126,6 +374,8 @@ def _scope(text):
             raise GraphError("incompatible_period", "Specify an increasing two-to-five-year range")
         years = list(range(years[0], years[1] + 1))
     text = text[: period.start()] + "#" + text[period.end() :]
+    if len(tickers) > 1 and len(years) > 1:
+        text = re.sub(r"\bboth +(?=[@#])", "", text)
     return text.replace("(#)", "#"), tuple(tickers), years
 
 

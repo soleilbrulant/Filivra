@@ -1,4 +1,4 @@
-# Annual research execution contract · RC1
+# Annual research execution contract · RC2
 
 ## Where to enter
 
@@ -16,12 +16,39 @@ freezes the evidence. See the [runnable examples](../experiments/research-v1/REA
 | Single-metric `planning.Plan` or agent question | `fee-execution-v1` | Recorded tool execution with observable planning and intervention attribution |
 | `fee-composition-v1` | `fee-execution-v2` | Original typed annual graph and two legacy textual forms |
 | `fee-composition-v2` with `coverage_policy: complete` | `fee-execution-v3` | Extended deterministic grammar and numeric reports with filing checks |
+| `fee-composition-v3` ordered selectors | `fee-execution-v4` | Paired reports and ordered two-input comparisons |
 
 The version in the installed distribution describes the software. The
-engine tag in each record identifies its replay profile. RC1 keeps the
+engine tag in each record identifies its replay profile. RC2 keeps the
 previous tag and grammar when reconstructing legacy records. Older readers
-do not understand v3. Renaming a prior graph's version is insufficient.
+may lack v3 or v4 support. Renaming a prior graph's version is insufficient.
 There is no automatic schema migration.
+
+## Ordered requests
+
+`fee execute 'Compare Apple FY2023 revenue and Microsoft FY2024 revenue.'`
+with the [demo database and cutoff](../README.md#execute-a-graph-from-the-cli)
+selects exactly two issuer, year and metric tuples. A rectangular report still
+uses its explicit universe and period list. A winner requires an extremum request.
+The v4 `request.intent` stores the operation, ordered operands, premise and unit.
+For a successful result the execution checks the sequence against the proof claims.
+
+For two compatible measurements A and B, `difference` is A − B in the original
+unit. `absolute_difference` is its magnitude. `relative_growth` returns
+100 × (A − B) / B percent and requires B > 0. `percentage_points` subtracts
+percentage levels. Directional wording checks the premise before returning
+a magnitude, retaining the signed calculation where applicable. A false
+direction withholds the answer. A presumed net loss is unsupported. Request
+signed net income explicitly. Currency conversion is unsupported.
+
+The current intent policy `fee-intent-v2` also applies to new single-metric
+requests. A grammar match documents the host interpretation only. It cannot
+prove the user's intended meaning. For reserved words use [structured
+input](cli-reference.md#structured-ticker-input). The [trial](corrective-acceptance.md)
+measures known failures. Historical reproduction can retain an incorrect RC1
+interpretation. `legacy_recorded_scope_only` limits comparison to the old scope.
+Submit the original text anew to apply current interpretation. No model runs
+during reproduction.
 
 ## A small structured request
 

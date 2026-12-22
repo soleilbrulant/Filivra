@@ -219,7 +219,7 @@ test("transfer a question, inspect historical proof, compare the current store a
   S.catalog={providers:{scripted:{label:"Scripted"}}};
   const trace={run_id:"frozen",provider:"scripted",as_of:S.date,question:"Apple FY2024 revenue?",
     evidence_set_sha256:"test",events:[],final:{status:"success",termination_reason:"completed",answer:"Checked amount"}};
-  const packet={trajectory:trace,request:{scope:{}},validated_plan:{metric:"revenue"},verification:{claims:"pass"},
+  const packet={format:"fee-execution-v1",trajectory:trace,request:{scope:{}},validated_plan:{metric:"revenue"},verification:{claims:"pass"},
     attribution:{outcome:"scripted_success"},observations:[{}],proof:{claims:[{measurement:{ticker:"AAPL",fiscal_year:2024,metric:"revenue"}}]}};
   const zip=new Blob(["test"],{type:"application/zip"});
   t.mock.method(globalThis,"setTimeout",()=>0);
@@ -251,6 +251,7 @@ test("transfer a question, inspect historical proof, compare the current store a
   const input=main.find("input");input.files=[zip];
   await click("Reproduce offline");
   assert.match(main.text,/Historical reproduction passed/);
+  assert.match(main.text,/Legacy interpretation. Replay checks the recorded calculation only/);
   assert.match(main.text,/AAPL FY2024/);
   assert.ok(!clicks.includes("/api/rerun"));
   await click("Revalidate against workspace");
@@ -301,6 +302,53 @@ test("inspect real composed records, follow claim links and distinguish withheld
   assert.match(main.text,/Result withheld · Partial coverage/);
   assert.match(main.text,/GOOGL · current · Filing after cutoff/);
   assert.ok(!main.find("button","GOOGL FY2024"));
+});
+
+test("render only the selected v4 issuer-year pairs and open each original claim", async t=>{
+  const original={...S},main=element("main"),drawer=element("dialog");
+  t.after(()=>{Object.assign(S,original);delete globalThis.document;});
+  // Project two real preserved claims into the v4 view model. The browser test
+  // exercises actual paired ZIP generation and verification against the backend.
+  const bytes=readFileSync(new URL("../experiments/research-v1/annual-report.zip",import.meta.url));
+  const start=30+bytes.readUInt16LE(26);
+  assert.equal(bytes.toString("ascii",30,start),"execution.json");
+  const report=JSON.parse(inflateRawSync(bytes.subarray(start,start+bytes.readUInt32LE(18)),
+    {maxOutputLength:8*1024*1024}));
+  const pairs=[["AAPL",2023],["MSFT",2024]];
+  const claims=pairs.map(([ticker,fy])=>report.proof.claims.find(({measurement:r})=>
+    r.ticker===ticker&&r.fiscal_year===fy&&r.metric==="revenue"));
+  const rows=claims.map(({measurement:r},i)=>({
+    ticker:r.ticker,fiscal_year:r.fiscal_year,value:r.result.value,claims:[i]}));
+  const accounting=Object.fromEntries(claims.map(({measurement:r})=>
+    [r.accession,report.verification.accounting[r.accession]]));
+  const comparison={type:{measure:"revenue",unit:"USD",years:[2023,2024],context:"duration"},
+    op:"report",formula:"Report only the ordered issuer-year selections",status:"complete",
+    rows:Object.fromEntries(rows.map(row=>[row.ticker+" FY"+row.fiscal_year,row]))};
+  const record={format:"fee-execution-v4",trajectory:{as_of:report.request.as_of,events:[],
+    final:{coverage:"complete",result:{unit:"USD",rows}}},
+    request:{original:"Compare Apple FY2023 revenue and Microsoft FY2024 revenue."},
+    validated_plan:{tickers:pairs.map(([ticker])=>ticker)},attribution:report.attribution,
+    observations:report.observations.filter(o=>Object.hasOwn(accounting,o.accession)),
+    verification:{accounting},proof:{order:["comparison"],root:"comparison",nodes:{comparison},claims}};
+  S.catalog={providers:{scripted:{label:"Scripted"}}};S.lastTrace=null;S.provider="scripted";
+  globalThis.document={createElement:element,createElementNS:(_ns,tag)=>element(tag),
+    querySelector:key=>key==="#drawer"?drawer:null};
+  t.mock.method(globalThis,"fetch",async url=>{
+    assert.ok(["/api/runs","/api/reproduce"].includes(url));
+    return {ok:true,json:async()=>url==="/api/runs"?{questions:[]}:record};
+  });
+  await analyst(main,()=>{});
+  const click=async title=>{
+    const item=main.find("button",title);
+    assert.ok(item,"Missing "+title);await item.click({currentTarget:item});
+  };
+  main.find("input").files=[new Blob([bytes],{type:"application/zip"})];
+  await click("Reproduce offline");
+  assert.match(main.text,/Operand scope Revenue AAPL FY2023 \$383,285,000,000 MSFT FY2024 \$245,122,000,000/);
+  assert.match(main.text,/Filing checks · 2 accessions/);
+  assert.doesNotMatch(main.text,/AAPL FY2024|MSFT FY2023|Legacy interpretation|New run with/);
+  await click("AAPL FY2023 · Revenue");assert.match(drawer.text,/0000320193-23-000106/);
+  await click("MSFT FY2024 · Revenue");assert.match(drawer.text,/0000950170-24-087843/);
 });
 
 test("research mode previews a typed plan, checks the ZIP and links each trend to its filing", async t=>{

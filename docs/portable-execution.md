@@ -7,7 +7,7 @@ describe the scope of the evidence.
 
 The [composition revision](composition.md) preserves this v1 profile
 and adds a separate v2 record for explicitly dependent operations.
-[Annual reports and trends](research-execution.md) use v3. All three are readable in RC1.
+[Annual reports and trends](research-execution.md) use v3. RC2 also supports [ordered requests](research-execution.md#ordered-requests) in v4. Older records retain their original scope.
 
 ## Try a transfer
 
@@ -39,7 +39,7 @@ needs `tzdata` installed.
 python3.12 -m pip wheel --wheel-dir wheelhouse .
 # On the recipient
 python3.12 -m venv .venv
-.venv/bin/python -m pip install --no-index --find-links wheelhouse 'financial-evidence-engine==1.0.0rc1'
+.venv/bin/python -m pip install --no-index --find-links wheelhouse 'financial-evidence-engine==1.0.0rc2'
 .venv/bin/python -m pip check
 .venv/bin/fee reproduce transfer.zip --full
 ```

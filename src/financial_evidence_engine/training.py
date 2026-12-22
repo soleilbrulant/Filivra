@@ -16,7 +16,7 @@ from financial_evidence_engine.analysis import METRICS
 from financial_evidence_engine.benchmark import load_cases
 from financial_evidence_engine.datasets import load_partition
 from financial_evidence_engine.environment import FinancialEnvironment
-from financial_evidence_engine.evaluation import code_fingerprint
+from financial_evidence_engine.evaluation import code_identity
 from financial_evidence_engine.evidence import AnalysisError, read_json, write_json
 from financial_evidence_engine.optimization import METHODS, Objective, group_loss
 from financial_evidence_engine.planning import (
@@ -284,7 +284,7 @@ def train(
             "dataset": version,
             "examples": len(cases),
             "train_hash": digest(examples),
-            "code_hash": code_fingerprint(),
+            **code_identity(),
             "config": asdict(config),
             "reward": asdict(schedule),
             "before": before,

@@ -38,7 +38,12 @@ TOOL_SCHEMAS = {
     },
     "verify_financial_result": {"ticker": "str", "fiscal_year": "int", "as_of": "timestamp"},
 }
-TICKER = re.compile(r"[A-Z0-9][A-Z0-9.-]{0,14}")
+# Exclude credential-shaped components even after a share-class separator.
+TICKER = re.compile(
+    r"(?=.{1,15}\Z)(?!.*\b(?:SK-|XOX[BAPRS]-|EYJ[\w-]+\.[\w-]+\.[\w-]+))"
+    r"[A-Z0-9]+(?:[.-][A-Z0-9]+)*"
+)
+INTENT_POLICY = "fee-intent-v2"
 OPERATIONS = ("report", "highest", "lowest", "abstain")
 PLAN_SCHEMA = {
     "type": "object",
@@ -287,13 +292,15 @@ def bind_companies(question: str, companies, peers=None) -> str:
     return question
 
 
-def metrics_in(text: str) -> list[str]:
+def metrics_in(text: str, *, legacy=False) -> list[str]:
     tickers = set(tickers_in(text))
     remaining = re.sub(r"(?<=\w)['’]s\b", "", text, flags=re.I)
     remaining = SYMBOL.sub(lambda m: " " if m[1] in tickers else m[0], remaining)
     remaining = ALIAS_PATTERN.sub(" ", YEAR.sub(" ", remaining))
     remaining = remaining.lower().replace("-", " ")
     remaining = re.sub(r"\bcompared to\b", "compared", remaining)
+    if not legacy and len(tickers) > 1 and len(years_in(text)) > 1:
+        remaining = re.sub(r"\b(?:both|each (?:of the )?two|all combinations of)\b", "", remaining)
     found = []
     for metric, phrase in PHRASES.items():
         remaining, count = re.subn(r"\b(?:" + phrase + r")\b", " ", remaining)
@@ -319,6 +326,162 @@ def operation_in(text: str) -> str:
     return "report"
 
 
+def normalize_ticker(value: str) -> str:
+    """Normalize caller input only. Model proposals must already use canonical symbols."""
+    if not isinstance(value, str) or not value.isascii():
+        raise AnalysisError("Invalid ticker")
+    symbol = value.upper()
+    if not TICKER.fullmatch(symbol):
+        raise AnalysisError("Invalid ticker")
+    return symbol
+
+
+_RELATION = re.compile(
+    r"\b(?:differences?|minus|gap|subtract\w*|exceed\w*|more|less|fewer|"
+    r"respectively|shortfall|spread|delta|higher|lower|greater|smaller|larger|"
+    r"relative to|percentage[ -]points?|pp|(?:fall|fell) below)\b",
+    re.I,
+)
+
+
+def paired_question(text: str) -> bool:
+    """Route non-rectangular comparisons before any single-metric tool is bound."""
+    if not isinstance(text, str) or len(text) > 2000:
+        return False
+    if re.match(
+        r"\s*(?:please\s+)?(?:rank|sort|order|screen|filter|track|trend|list in order)\b",
+        text,
+        re.I,
+    ) or re.search(
+        r"(?:[<>=]|\b(?:at least|at most|whose|where)\b|"
+        r"\b(?:more|greater|less) than (?:or equal to )?-?[0-9])",
+        text,
+        re.I,
+    ):
+        return False
+    if _RELATION.search(text):
+        # A superlative asks for an issuer. A directed comparison asks for a quantity.
+        return not (
+            re.search(r"\b(?:which|who)\b", text, re.I)
+            and re.search(r"\b(?:higher|lower)\b", text, re.I)
+            and not re.search(r"\b(?:how|much|by|than|difference|more|less)\b", text, re.I)
+        )
+    if len(years_in(text)) < 2:
+        return False
+    explicit = set(tickers_in(text))
+    masked = YEAR.sub("#", text)
+    masked = SYMBOL.sub(lambda m: "@" if m[1] in explicit else m[0], masked)
+    masked = ALIAS_PATTERN.sub("@", masked)
+    slots = "".join(re.findall(r"[@#]", masked))
+    return slots.count("@") > 1 and not re.fullmatch(r"@+#+|#+@+", slots)
+
+
+def fact_issue(text: str) -> tuple[str, str] | None:
+    """Reject qualifiers that change the meaning of a consolidated annual fact."""
+    # Do not let a ticker double as a fiscal period, a ranking instruction or a
+    # different issuer contained in a class symbol. Typed requests need no lexer.
+    for candidate in re.finditer(r"\$([\w.-]*)", text):
+        symbol = candidate[1].removesuffix(".").upper()
+        if (
+            not TICKER.fullmatch(symbol)
+            or YEAR.search(symbol)
+            or operation_in(symbol) != "report"
+            or (ALIAS_PATTERN.search(symbol) and symbol not in ALIASES)
+        ):
+            return "ambiguous_request", "Use the structured ticker field for this symbol."
+    if re.search(
+        r"\b(?:loss(?:es)?|deficit|negative|positive|profitable|unprofitable)\b", text, re.I
+    ):
+        return "unsupported_premise", (
+            "The question assumes a financial sign. Ask for signed net income or another "
+            "reported value without assuming a profit or loss."
+        )
+    geographic = re.sub(r"\b(?i:give|show|tell|provide) us\b|\b(?i:US dollars?)\b", "", text)
+    if re.search(r"(?<!\$)\bu\.?s\b", geographic, re.I):
+        return "unsupported_question", "US geographic breakdowns require separate segment evidence."
+    # The graph currency constrains input facts. "In dollars" asks for a
+    # monetary answer, which the annual percentage metrics cannot provide.
+    if re.search(r"\bdollars?\b", text, re.I) and re.search(
+        r"\b(?:margins?|grew|growth|grow|pp|percent(?:age)?)\b|%", text, re.I
+    ):
+        return "incompatible_unit", (
+            "Margins and growth rates use percent. For dollar changes specify an amount metric."
+        )
+    if (
+        len(years_in(text)) > 1
+        and re.search(r"\b(?:from(?! (?:operating activities|operations))|between)\b", text, re.I)
+        and re.search(r"\b(?:grew|grow|growth)\b", text, re.I)
+        and re.search(r"\b(?:revenues?|sales)\b", text, re.I)
+        and not re.search(r"\brelative growth\b", text, re.I)
+    ):
+        return "ambiguous_request", (
+            "Specify a single year for year-over-year growth, or use an explicit "
+            "relative change graph for two endpoints."
+        )
+    return None
+
+
+def intent_issue(text: str) -> tuple[str, str] | None:
+    """Identify constraints a rectangular, one-metric tool plan cannot express."""
+    if INLINE_CUTOFF.search(text):
+        return "unsupported_question", (
+            "Set the information cutoff separately in the dashboard or with --as-of. "
+            "Use only fiscal years in the question."
+        )
+    if issue := fact_issue(text):
+        return issue
+    if "-" in text or "." in text:
+        words = re.sub(r"\b(?:year-over-year|net-profit|cash-flow)\b", "", text, flags=re.I)
+        for match in SYMBOL.finditer(words):
+            if re.search(r"[-.]", match[1]) and (
+                not TICKER.fullmatch(match[1])
+                or ALIAS_PATTERN.search(match[1])
+                or YEAR.search(match[1])
+            ):
+                return "ambiguous_request", "Use separate, unambiguous ticker symbols."
+        if "-" in SYMBOL.sub("", words):
+            return "ambiguous_request", "Write an ordered subtraction as first minus second."
+    if re.search(r"(?<!net )\bprofit margins?\b", text, re.I):
+        return "ambiguous_request", "Specify net profit margin or another supported measure."
+    if paired_question(text):
+        return "unsupported_question", (
+            "This operation needs explicit operands. Use deterministic comparison execution."
+        )
+    if re.match(r"\s*(?:did|do|does|has|have|had|was|were|is|are)\s+", text, re.I):
+        return "ambiguous_request", "Ask for a reported value or an explicit comparison."
+    if re.search(r"\bhow much of\b", text, re.I) or (
+        len(tickers_in(text)) > 1
+        and re.search(
+            r"\bfrom\s+(?!operations\b|operating activities\b)(?:\$?[A-Za-z])", text, re.I
+        )
+    ):
+        return "unsupported_question", "An attributed share requires separate supporting evidence."
+    if len(years_in(text)) > 1 and not re.search(
+        r",|&|\b(?:and|versus|vs|compared|compare)\b", text, re.I
+    ):
+        return (
+            "ambiguous_request",
+            "Specify the reporting years as a list and the cutoff separately.",
+        )
+    if re.search(r"(?<!\$)\bBY\b", text) and len(tickers_in(text)) > 1:
+        return "ambiguous_request", "Use an explicit list of companies or a structured request."
+    if re.search(r"\b(?:not|never|excluding|without|except|neither|nor|non[- ]gaap)\b", text, re.I):
+        return "unsupported_question", "Unsupported financial qualifier or negation."
+    if re.search(r"\b(?:as much|at least|at most|how many|up by|up from|most of)\b", text, re.I):
+        return "ambiguous_request", "Specify a comparison, threshold or ranking explicitly."
+    if re.search(r"\bor\b", text, re.I) and operation_in(text) == "report":
+        return "ambiguous_request", "Specify the companies and periods to include."
+    if re.search(r"\b(?:and|or|vs\.?|versus)\s+(?:by|or|vs)\b", text, re.I):
+        return "ambiguous_request", "Use the structured ticker field for a reserved symbol."
+    if re.search(r"\b(?:up|down|less than|more than|no|instead)\b", text, re.I):
+        return "unsupported_question", "A qualified comparison requires an explicit operation."
+    if re.search(
+        r"\b(?:highest|lowest|maximum|minimum|largest|smallest|biggest|greatest)\b", text, re.I
+    ) and re.search(r"\b(?:how much|how many|difference|than)\b", text, re.I):
+        return "ambiguous_request", "Distinguish a ranking from an arithmetic difference."
+    return None
+
+
 @dataclass(frozen=True)
 class Plan:
     operation: str
@@ -336,10 +499,7 @@ class Plan:
         if not (
             isinstance(tickers, list)
             and len(tickers) <= 10
-            and all(
-                isinstance(t, str) and TICKER.fullmatch(t) and not t.startswith("SK-")
-                for t in tickers
-            )
+            and all(isinstance(t, str) and TICKER.fullmatch(t) for t in tickers)
             and len(set(tickers)) == len(tickers)
         ):
             raise AnalysisError("Invalid plan tickers")
@@ -355,14 +515,53 @@ class Plan:
     def to_dict(self) -> dict:
         return {**asdict(self), "tickers": list(self.tickers), "years": list(self.years)}
 
-    def matching_tickers(self, question: str) -> tuple[str, ...]:
+    @classmethod
+    def from_request(cls, obj: dict) -> Plan:
+        if not isinstance(obj, dict) or not isinstance(obj.get("tickers"), list):
+            raise AnalysisError("Invalid structured request")
+        if len(obj["tickers"]) > 10:
+            raise AnalysisError("Too many issuers")
+        plan = cls.parse({**obj, "tickers": [normalize_ticker(t) for t in obj["tickers"]]})
+        if (
+            not plan.tickers
+            or not plan.years
+            or plan.metric == "unsupported"
+            or plan.operation == "abstain"
+            or plan.operation != "report"
+            and (len(plan.tickers) < 2 or len(plan.years) != 1)
+        ):
+            raise AnalysisError("Unsupported or ambiguous structured request")
+        return plan
+
+    def structured(self) -> Plan:
+        """Validate the supplied operation and scope without interpreting ticker text."""
+        if not isinstance(self.tickers, tuple) or not isinstance(self.years, tuple):
+            raise AnalysisError("Invalid structured request shape")
+        return self.from_request(self.to_dict())
+
+    def caption(self) -> str:
+        """Human-readable label, also available as a prompt for an explicit new inference."""
+        return " ".join(
+            [
+                self.operation,
+                self.metric.replace("_", " "),
+                *("$" + symbol for symbol in self.tickers),
+                *(f"FY{year}" for year in self.years),
+            ]
+        )
+
+    def matching_tickers(self, question: str | Plan, *, legacy=False) -> tuple[str, ...]:
         """Return the matched scope, or an empty tuple when the plan is unsupported."""
+        if isinstance(question, Plan):
+            return self.tickers if self == question.structured() else ()
         if (
             self.operation == "abstain"
             or self.metric == "unsupported"
             or not self.years
             or UNSUPPORTED.search(question)
             or INLINE_CUTOFF.search(question)
+            or not legacy
+            and intent_issue(question)
         ):
             return ()
         tickers = self.tickers
@@ -378,7 +577,7 @@ class Plan:
             r"\b(?:compare|compared|comparison|vs|versus|and|or)\b|&", question, re.I
         ):
             return ()
-        expected = metrics_in(question)
+        expected = metrics_in(question, legacy=legacy)
         if expected != [self.metric]:
             return ()
         if self.operation != operation_in(question) or (
@@ -387,9 +586,11 @@ class Plan:
             return ()
         return tickers
 
-    def response(self, question: str, cutoff: str, usage: dict | None = None) -> ModelResponse:
+    def response(
+        self, question: str | Plan, cutoff: str, usage: dict | None = None, *, legacy=False
+    ) -> ModelResponse:
         """Bind all times in host code. A provider never supplies an as-of argument."""
-        tickers = self.matching_tickers(question)
+        tickers = self.matching_tickers(question, legacy=legacy)
         if not tickers:
             explicit = self == Plan("abstain", "unsupported", (), ())
             return ModelResponse(
@@ -469,14 +670,44 @@ def parsed_proposal(obj: dict, question: str) -> Plan:
     return Plan.parse(obj)
 
 
-def review_proposal(response: ModelResponse, question: str, cutoff: str) -> dict:
+def trace_request(trace: dict) -> str | Plan:
+    """Bind a recorded decision to the input type it received."""
+    if "intent_policy" in trace and trace["intent_policy"] != INTENT_POLICY:
+        raise AnalysisError("Unsupported interpretation policy")
+    if "structured_request" in trace:
+        plan = Plan.parse(trace["structured_request"]).structured()
+        if (
+            trace["kind"] != "reference"
+            or trace["interactive"]
+            or "intent_policy" not in trace
+            or "requested_question" in trace
+            or "bindings" in trace
+            or trace["question"] != plan.caption()
+        ):
+            raise AnalysisError("Structured request diverged")
+        return plan
+    if trace.get("kind") == "reference" and "intent_policy" in trace:
+        raise AnalysisError("Missing structured request")
+    return trace["question"]
+
+
+def review_proposal(
+    response: ModelResponse, question: str | Plan, cutoff: str, *, legacy=False
+) -> dict:
     """Bind the structured provider output to the actual host decision."""
-    plan = parsed_proposal(response.proposal, question)
-    generated = plan.response(question, cutoff, response.usage)
+    structured = isinstance(question, Plan)
+    plan = (
+        Plan.parse(response.proposal)
+        if structured
+        else parsed_proposal(response.proposal, question)
+    )
+    generated = plan.response(question, cutoff, response.usage, legacy=legacy)
     if replace(generated, proposal=response.proposal) != response:
         raise AnalysisError("Model proposal and host decision diverged")
-    explicit = tickers_in(question)
-    bound = plan.matching_tickers(question)
+    explicit = question.tickers if structured else tickers_in(question)
+    bound = plan.matching_tickers(question, legacy=legacy)
+    if structured and not bound:
+        raise AnalysisError("Proposal differs from the structured request")
     changes = []
     if "action" in response.proposal and plan.operation != "abstain":
         changes.append("host_supplied_entities_and_periods")
@@ -489,19 +720,22 @@ def review_proposal(response: ModelResponse, question: str, cutoff: str) -> dict
         "parsed_plan": plan.to_dict(),
         "schema": "pass",
         "entity_match": set(explicit) == set(plan.tickers) if explicit else None,
-        "years_match": set(years_in(question)) == set(plan.years),
-        "metric_match": metrics_in(question) == [plan.metric],
-        "operation_match": operation_in(question) == plan.operation,
+        "years_match": set(question.years if structured else years_in(question)) == set(plan.years),
+        "metric_match": question.metric == plan.metric
+        if structured
+        else metrics_in(question, legacy=legacy) == [plan.metric],
+        "operation_match": (question.operation if structured else operation_in(question))
+        == plan.operation,
         "semantic_scope": "abstention" if abstain else "pass" if bound else "rejected",
         "host_corrections": changes,
         "cutoff_bound_by_host": bool(bound),
     }
 
 
-def requested_plan(text: str) -> Plan:
+def requested_plan(text: str, *, legacy=False) -> Plan:
     """The supported question grammar, also used as an independent scope check."""
-    metrics = metrics_in(text)
-    if len(metrics) != 1:
+    metrics = metrics_in(text, legacy=legacy)
+    if len(metrics) != 1 or (not legacy and intent_issue(text)):
         return Plan("abstain", "unsupported", (), ())
     plan = Plan(operation_in(text), metrics[0], tuple(tickers_in(text)), tuple(years_in(text)))
     return Plan.parse(plan.to_dict())

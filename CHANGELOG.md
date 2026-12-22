@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.0rc2 · 22 December 2026
+
+- Preserve issuer-year pairs and direction. Distinguish differences, relative
+  changes, percentage points and winners. Withhold unsupported loss premises.
+- Bind structured ticker symbols directly, including reserved words. Add `fee execute --plan`.
+- Recover compatible observations from intact cached filings and check normalized rows for conflicts.
+- Fingerprint installed Python sources independently of the working directory.
+- Add v4 portable records for ordered selections. Keep historical execution policies available.
+
+See [corrective acceptance](docs/corrective-acceptance.md) for measured limits. Stable approval remains open.
+
 ## 1.0.0rc1 · December 2026
 
 Filivra is the public name of this project. The `fee` CLI, Python package

@@ -22,6 +22,7 @@ from financial_evidence_engine.planning import (
     ModelResponse,
     ToolCall,
     review_proposal,
+    trace_request,
 )
 from financial_evidence_engine.store import connect
 
@@ -116,6 +117,8 @@ def _replay(record: dict, db) -> dict:
     ):
         raise AnalysisError("Malformed trajectory request")
     timestamp(record["as_of"])
+    question = trace_request(record)
+    legacy = "intent_policy" not in record
     state = RunState(record["as_of"], Budget(**record["budget"]))
     state.budget.validate()
     events = iter(record["events"])
@@ -149,7 +152,7 @@ def _replay(record: dict, db) -> dict:
                 checked = replace(
                     response, scope_guard=event["review"]["semantic_scope"] == "rejected"
                 )
-            review = review_proposal(checked, record["question"], record["as_of"])
+            review = review_proposal(checked, question, record["as_of"], legacy=legacy)
             if canonical(review) != canonical(event.get("review")):
                 raise AnalysisError("Trajectory proposal validation diverged")
         elif "review" in event:
@@ -180,7 +183,7 @@ def _replay(record: dict, db) -> dict:
             state.results[call.id] = observed
         if failure is None and (response.operation is not None or response.answer is not None):
             try:
-                final = _finish(response, state.results, record["question"])
+                final = _finish(response, state.results, question, legacy=legacy)
             except AnalysisError as exc:
                 recorded = next(events, {})
                 if recorded.get("kind") != "failure" or recorded.get("reason") != str(exc):
@@ -206,7 +209,15 @@ def _replay(record: dict, db) -> dict:
 def replay_record(record: dict, db_path: Path) -> dict:
     try:
         with connect(db_path, read_only=True) as db:
-            return _replay(record, db)
+            if record.get("kind") == "composition":
+                from financial_evidence_engine.execution import execution_record
+
+                execution_record(db, record)
+                return {"run_id": record["run_id"], "tool_replay": "graph", "answer_replay": "pass"}
+            result = _replay(record, db)
+            if "intent_policy" not in record:
+                result["scope_check"] = "legacy_recorded_scope_only"
+            return result
     except (
         AttributeError,
         KeyError,

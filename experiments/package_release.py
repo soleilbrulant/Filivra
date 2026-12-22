@@ -57,6 +57,15 @@ REVIEWED = {
     "experiments/composition-v1/results.json": (
         "502d2f6be7ce90346014c12feb5de48ae3dbe592ae85af223c43a660c5a9ceb1"
     ),
+    "experiments/corrective-v1/SEMANTIC-PROTOCOL.md": (
+        "2734cc7c7cdf7da85449776e62142fc27003069f696fb484a8de311552e4f7c4"
+    ),
+    "experiments/corrective-v1/semantic-v1.json": (
+        "95aeae2ee9bc84c061d271f69f9d634f9c47af3afcb30f9eedab761f8a4df751"
+    ),
+    "experiments/corrective-v1/results.json": (
+        "5c8d3ba815c409794aa9011b8ef1047538eee5ca4ba96659c9d5ffdacd22f69c"
+    ),
     "experiments/milestone-2-live.json": (
         "a4b906f65a8508af5b4f0558f4ad2db0f87fa950b8ff0bb6795c615465fe5406"
     ),

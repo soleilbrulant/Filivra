@@ -108,6 +108,95 @@ try{
     input($("textarea"),q);click("Run research");
     await wait("language",()=>byText("Run research")&&test());
   };
+  // Restrict checks to the active answer. The import pane still holds the
+  // six-filing report and the recent-questions list can contain older prompts.
+  const composer=$(".composer"),active=composer.closest("section").parentElement;
+  const contains=(el,s)=>el.textContent.includes(s);
+  const send=async q=>{
+    input($("textarea"),q);click("Ask analyst",composer);
+    await wait("analyst",()=>byText("Ask analyst",composer)&&
+      active.querySelector(".question")?.textContent===q);
+    return active.querySelector(".answer").textContent;
+  };
+  const difference="How much higher was Apple FY2024 revenue compared to Microsoft?";
+  const pairs="Compare Apple FY2023 revenue and Microsoft FY2024 revenue.";
+  const premise="What was Apple FY2024 net loss?";
+  const apple23=["AAPL",2023,"0000320193-23-000106","$383,285,000,000"];
+  const apple24=["AAPL",2024,"0000320193-24-000123","$391,035,000,000"];
+  const msft24=["MSFT",2024,"0000950170-24-087843","$245,122,000,000"];
+  const citations=expected=>{
+    const rows=active.querySelectorAll("button.list-row");
+    must(rows.length===expected.length&&expected.every(([symbol,year,id,value],i)=>
+      [symbol,"FY"+year,id,value].every(s=>contains(rows[i],s))),"exact scope");
+  };
+  const inspectPair=(view,q,expected)=>{
+    const detail=title=>[...view.querySelectorAll("details")].find(d=>
+      d.querySelector("summary").textContent===title);
+    const read=d=>[...d.querySelectorAll("pre")].map(el=>JSON.parse(el.textContent));
+    const [request,plan]=read(detail("Request and validated plan"));
+    const [checks,,observations]=read(detail("Verification and exclusions"));
+    const intent=request.intent;
+    must(request.original===q&&plan.version==="fee-composition-v3","original intent");
+    must(intent.operation===(q===difference?"absolute_difference":"report")&&
+      intent.unit==="USD"&&intent.premise===(q===difference?"higher":null),"operation");
+    must(checks.scope_check==="matched_grammar"&&checks.output==="computed"&&
+      ["claims","temporal","evidence_integrity"].every(k=>checks[k]==="pass"),"proof");
+    must(observations.length===2&&intent.operands.length===2&&
+      !byText("New run with",view),"pair count");
+    const summary=view.querySelector("table");
+    must(contains(summary,"Operand scope"),"pair summary");
+    const values=[...summary.tBodies[0].rows].map(r=>r.cells[1].textContent);
+    const amounts=q===difference?["$145,913,000,000"]:expected.map(row=>row[3]);
+    must(JSON.stringify(values)===JSON.stringify(amounts),"paired amounts");
+    for(const [i,[symbol,year,id]] of expected.entries()){
+      const operand=intent.operands[i];
+      must(operand.ticker===symbol&&operand.year===year&&operand.metric==="revenue"&&
+        observations.some(o=>o.accession===id&&!o.exclusions.length),"operand");
+      click(symbol+" FY"+year+" · Revenue",view);
+      must(drawer.open&&contains(drawer,"Preserved evidence"),"preserved claim");
+      click(id,drawer);
+      must(drawer.querySelector("a").href.includes(id.replaceAll("-","")),"accession");
+      click("SEC company facts",drawer);
+      must(contains(drawer,"sha256"),"fact digest");
+      drawer.close();
+    }
+    verifyWidth();
+  };
+  const delta=await send(difference);
+  must(delta.includes("145913000000 USD")&&!delta.includes("highest"),"delta");
+  citations([apple24,msft24]);
+  click("Replay tools",active);
+  await wait("comparison replay",()=>contains(active,"Answer · Pass"));
+  const previous=zip;
+  click("Download execution",active);
+  await wait("comparison download",()=>zip!==previous&&zip?.type==="application/zip");
+  const imported=new DataTransfer();
+  imported.items.add(new File([zip],"comparison.zip",{type:"application/zip"}));
+  picker.files=imported.files;picker.dispatchEvent(new Event("change",{bubbles:true}));
+  click("Reproduce offline",panel);
+  await wait("comparison import",()=>contains(panel,"Historical reproduction passed"));
+  inspectPair(panel,difference,[apple24,msft24]);
+  click("Revalidate against workspace",panel);
+  await wait("comparison current",()=>contains(panel,"Current evidence · Unchanged"));
+  await ask(difference,()=>contains(active,"Historical reproduction passed"));
+  inspectPair(active,difference,[apple24,msft24]);
+  done.push("difference");
+  const scoped=await send(pairs);
+  must(scoped.includes("383285000000 USD")&&scoped.includes("245122000000 USD")&&
+    !/AAPL FY2024|MSFT FY2023/.test(scoped),"paired amounts");
+  citations([apple23,msft24]);
+  await ask(pairs,()=>contains(active,"Historical reproduction passed"));
+  inspectPair(active,pairs,[apple23,msft24]);
+  click("Revalidate against workspace",active);
+  await wait("pairs current",()=>contains(active,"Current evidence · Unchanged"));
+  done.push("pairs");
+  const reason=await send(premise);
+  must(reason.includes("Abstained")&&reason.includes("signed net income")&&
+    !active.querySelector("button.list-row"),"premise refusal");
+  await ask(premise,()=>contains(active,"assumes a financial sign")&&
+    !active.querySelector(".answer"));
+  must(contains(active,"signed net income")&&!byText("Download execution",active),"loss");
+  done.push("premise");
   const filter="Screen $AAPL, $MSFT, $GOOGL for FY2024 revenue growth >= 10% "+
     "and net margin > 30% in USD";
   await ask(filter,()=>has("MSFTIncluded")&&has("AAPLExcluded")&&has("GOOGLExcluded"));

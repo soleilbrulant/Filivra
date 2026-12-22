@@ -23,7 +23,9 @@ from financial_evidence_engine.execution import (
     ENGINE,
     FORMAT,
     GRAPH_FORMATS,
+    INTENT_ENGINE,
     MAX_BUNDLES,
+    PAIRED_FORMAT,
     RESEARCH_ENGINE,
     RESEARCH_FORMAT,
     _evaluate,
@@ -32,7 +34,13 @@ from financial_evidence_engine.execution import (
     execution_record,
     rebuild_record,
 )
-from financial_evidence_engine.planning import Model, Plan
+from financial_evidence_engine.planning import (
+    Model,
+    Plan,
+    intent_issue,
+    requested_plan,
+    trace_request,
+)
 from financial_evidence_engine.store import connect, ingest
 from financial_evidence_engine.traces import canonical, digest, seal
 
@@ -216,6 +224,8 @@ def _record(data):
         (record["format"], record["engine"])
         not in (
             (FORMAT, ENGINE),
+            (FORMAT, INTENT_ENGINE),
+            (PAIRED_FORMAT, INTENT_ENGINE),
             (COMPOSED_FORMAT, COMPOSED_ENGINE),
             (RESEARCH_FORMAT, RESEARCH_ENGINE),
         )
@@ -338,6 +348,7 @@ def revalidate(
     before = record["observations"]
     report = {
         "historical": "pass",
+        "scope_check": record["verification"].get("scope_check", "legacy_recorded_scope_only"),
         "execution_sha256": record["sha256"],
         "original": _values(record["proof"]),
         "as_of": record["request"]["as_of"],
@@ -418,6 +429,19 @@ def rerun(
                 "No model proposal in a composed request. Execute the graph explicitly."
             )
         prior = record["trajectory"]
+        if "structured_request" in prior:
+            # Only a new model run consumes prose. Do not offer an ambiguous
+            # caption as a new question if that would change the typed request.
+            plan = trace_request(prior)
+            prompt = prior["question"]
+            if (
+                intent_issue(prompt)
+                or requested_plan(prompt) != plan
+                or not plan.matching_tickers(prompt)
+            ):
+                raise AnalysisError(
+                    "Cannot represent these structured identifiers in a model prompt"
+                )
         _, trace = run_agent(
             prior["question"],
             path,

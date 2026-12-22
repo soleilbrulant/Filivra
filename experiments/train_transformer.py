@@ -19,7 +19,7 @@ from financial_evidence_engine.analyst import Budget
 from financial_evidence_engine.benchmark import load_cases
 from financial_evidence_engine.datasets import load_partition
 from financial_evidence_engine.environment import FinancialEnvironment
-from financial_evidence_engine.evaluation import code_fingerprint, evaluate
+from financial_evidence_engine.evaluation import code_identity, evaluate
 from financial_evidence_engine.evidence import AnalysisError, write_json
 from financial_evidence_engine.optimization import METHODS, group_loss
 from financial_evidence_engine.rewards import Reward
@@ -183,7 +183,7 @@ def main():
             "before": adapter.identity,
             "after": identity,
             "optimizer_updates": sum(row["updates"] for row in history),
-            "code_hash": code_fingerprint(),
+            **code_identity(),
             "trainer_hash": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
             "runtime": {k: version(k) for k in ("torch", "transformers", "safetensors")},
             "max_length": adapter.max_length,

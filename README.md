@@ -76,7 +76,7 @@ The commands use a POSIX shell. After installing the dependencies, all examples
 run on bundled SEC evidence without API credentials, live retrieval or a model.
 
 ```sh
-git clone --branch v1.0.0rc1 --depth 1 https://github.com/soleilbrulant/Filivra.git
+git clone --branch corrective/financial-intent-and-evidence --depth 1 https://github.com/soleilbrulant/Filivra.git
 cd Filivra
 python3.12 -m venv .venv
 . .venv/bin/activate
@@ -116,6 +116,19 @@ request is authoritative.
 ```sh
 fee plan 'Trend annual revenue and net margin for $AAPL, $MSFT and $GOOGL from FY2023 to FY2024 in USD.'
 ```
+
+RC2 distinguishes a requested gap from a ranking. This comparison uses
+two FY2024 revenue observations and returns USD 145,913,000,000.
+
+```sh
+fee execute 'How much higher was Apple FY2024 revenue compared to Microsoft?' \
+  --db "$DB" --as-of 2025-06-01T00:00:00Z --output evidence/demo/gap.zip
+fee reproduce evidence/demo/gap.zip
+fee revalidate evidence/demo/gap.zip --db "$DB"
+```
+
+See the [ordered request contract](docs/research-execution.md#ordered-requests)
+and [RC2 validation report](docs/corrective-acceptance.md).
 
 ### Inspect the calculation in Python
 
@@ -180,6 +193,7 @@ from the same underlying filings.
 | --- | --- |
 | [Compositional benchmark](experiments/composition-v1/README.md#evaluation) | 10/10 financial answers correct, 6/6 abstentions correctly classified, 16/16 records reproduced |
 | [Graph and archive controls](experiments/composition-v1/results.json) | 9/9 invalid graphs rejected, 2/2 resealed modifications detected |
+| [RC2 independent prompts](experiments/corrective-v1/results.json) | 39/40 answerable requests verified, 0 incorrect acceptances in 76 cases, 25/36 failure reasons matched and 60/60 records reproduced |
 | [Held-out language trial](experiments/release-v1/results.json) | 6/8 answerable questions verified. All four negative requests refused, with 2/4 reasons correctly classified |
 | [Paired planner study](experiments/portable-v1/README.md#frozen-planner-experiment) | Scripted 20/20, frozen transformer 0/20. Constrained decoding produced one host-assisted completion in ten |
 | [Annual benchmark](experiments/workbench.md) | Scripted 24/24, Apple on-device 22/24 including host controls. A separate adapter failure remains unexplained |
